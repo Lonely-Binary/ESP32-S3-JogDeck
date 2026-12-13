@@ -12,6 +12,33 @@ import json, os, shutil, subprocess, sys, datetime, glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG = json.load(open(os.path.join(ROOT, 'docs/flash/examples.json')))
+PROJECTS = 'examples/03_Projects'
+
+
+def add_new_projects():
+    """Every folder in examples/03_Projects with a <Name>/<Name>.ino gets a card, even if examples.json does not list it.
+    The card text is the first comment line of the sketch ("// Name - what it does"); the screenshot is
+    docs/images/project-<name>.png. A sketch can ask for other board options with a line "// Flash options: USBMode=default"."""
+    group = next((g for g in CFG['groups'] if g['title'] == 'Projects'), None)
+    if group is None:
+        group = {'title': 'Projects', 'examples': []}
+        CFG['groups'].append(group)
+    known = {e['path'] for g in CFG['groups'] for e in g['examples']}
+    base = os.path.join(ROOT, PROJECTS)
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        ino = os.path.join(base, name, name + '.ino')
+        path = PROJECTS + '/' + name
+        if path in known or not os.path.exists(ino):
+            continue
+        text, opts = name, ''
+        for line in open(ino, encoding='utf-8', errors='replace').read().splitlines()[:40]:
+            l = line.strip().lstrip('/').strip()
+            if text == name and l.startswith(name) and ' - ' in l:
+                d = l.split(' - ', 1)[1].strip()
+                text = d[0].upper() + d[1:] + ('' if d.endswith('.') else '.')
+            if l.lower().startswith('flash options:'):
+                opts = l.split(':', 1)[1].strip()
+        group['examples'].append({'id': name, 'path': path, 'image': 'project-' + name.lower() + '.png', 'text': text, 'options': opts})
 
 
 def run(cmd, **kw):
@@ -65,6 +92,7 @@ def main():
     only = sys.argv[sys.argv.index('--only') + 1:] if '--only' in sys.argv else None
     tmp = os.path.join(out + '-build')
     os.makedirs(out, exist_ok=True)
+    add_new_projects()
     app0 = boot_app0()
     sha = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'local'
     version = datetime.date.today().isoformat() + '-' + sha
