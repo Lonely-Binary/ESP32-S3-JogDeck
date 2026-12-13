@@ -99,8 +99,7 @@ def main():
     shutil.copy(os.path.join(ROOT, 'docs/flash/index.html'), out)
     img = os.path.join(out, 'images')
     os.makedirs(img, exist_ok=True)
-    for f in glob.glob(os.path.join(ROOT, 'docs/images/*')):
-        shutil.copy(f, img)
+    shutil.copytree(os.path.join(ROOT, 'docs/images'), img, dirs_exist_ok=True)
     groups, failed = [], []
     for g in CFG['groups']:
         items = []
@@ -109,8 +108,10 @@ def main():
             if err and err not in ('not yet in the repo', 'skipped'):
                 failed.append(ex['id'])
             has_img = os.path.exists(os.path.join(img, ex.get('image', '-')))
+            loop = 'loops/' + ex['id'].lower() + '.mp4'   # a short screen recording, made from the project's own renderer
             items.append({'id': ex['id'], 'text': ex['text'], 'source': ex['path'],
                           'image': 'images/' + ex['image'] if has_img else None,
+                          'loop': 'images/' + loop if os.path.exists(os.path.join(img, loop)) else None,
                           'manifest': None if err else f"firmware/{ex['id']}/manifest.json", 'status': err})
         groups.append({'title': g['title'], 'examples': items})
     os.makedirs(os.path.join(out, 'firmware'), exist_ok=True)

@@ -3,105 +3,245 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flash JogDeck</title>
-<meta name="description" content="Put any JogDeck example on your ESP32-S3 board from Chrome or Edge, with no software to install.">
+<title>JogDeck · ESP32-S3 Blueprints No.03</title>
+<meta name="description" content="A long 2.25 inch screen, a jog wheel and a speaker for the ESP32-S3. Twelve projects you can install from your browser in a minute.">
+<meta name="theme-color" content="#07090D">
+<meta property="og:title" content="JogDeck · one long screen, one jog wheel">
+<meta property="og:description" content="Twelve little desk machines for the ESP32-S3. Install any of them from Chrome, no software needed.">
+<meta property="og:image" content="https://lonely-binary.github.io/ESP32-S3-JogDeck/images/project-flipclock.png">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
 <style>
   :root {
-    --teal: #14898F; --teal-ink: #117A80; --ink: #1E2224; --muted: #5A6064; --line: #DDE3E3;
-    --bg: #F4F7F7; --card: #FFFFFF; --warn-bg: #FDF1F1; --warn: #B42323; --screen: #0E1112;
+    --bg: #07090D; --bg2: #0B0F17; --card: #10151D; --line: #1F2833; --ink: #EEF2F3; --muted: #9AA7AD; --dim: #6C7980;
+    --teal: #14898F; --teal-ink: #117A80; --teal-hi: #4CC0C6; --warn: #F08A8A; --warn-bg: #2A1718;
     --improv-primary-color: #117A80; --improv-on-primary-color: #fff;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --teal: #2BA7AD; --teal-ink: #4CC0C6; --ink: #E8ECEC; --muted: #A4ADB0; --line: #2C3437;
-      --bg: #121618; --card: #1A2023; --warn-bg: #2A1718; --warn: #F08A8A; color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --teal: #2BA7AD; --teal-ink: #4CC0C6; --ink: #E8ECEC; --muted: #A4ADB0; --line: #2C3437;
-    --bg: #121618; --card: #1A2023; --warn-bg: #2A1718; --warn: #F08A8A; color-scheme: dark;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
-  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
-  header img { height: 36px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 18px 0 6px; }
-  h2 { font-size: 20px; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--teal); }
-  a { color: var(--teal-ink); }
-  .lead { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
-  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; padding: 0; list-style: none; counter-reset: s; }
-  .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 14px 52px; position: relative; counter-increment: s; }
-  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%;
-                      background: var(--teal); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
-  .caution { background: var(--warn-bg); border-left: 4px solid var(--warn); border-radius: 8px; padding: 14px 16px; margin: 20px 0; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--teal-hi); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  .top { position: sticky; top: 0; z-index: 10; background: rgba(11,15,23,.82); backdrop-filter: blur(10px);
+         -webkit-backdrop-filter: blur(10px); border-bottom: 3px solid var(--teal); }
+  .top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .top img { height: 28px; display: block; }
+  .top nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  .top nav a { color: var(--muted); }
+  .top nav a:hover { color: var(--ink); text-decoration: none; }
+  @media (max-width: 640px) { .top nav a.opt { display: none; } .top nav { gap: 16px; font-size: 14px; } .top img { height: 24px; } }
+
+  /* Hero */
+  .hero { position: relative; padding: 56px 0 40px; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: -20% -10% auto auto; width: 70vw; height: 70vw; max-width: 900px; max-height: 900px;
+                  background: radial-gradient(closest-side, rgba(20,137,143,.28), transparent 70%); pointer-events: none; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: center; position: relative; }
+  .eyebrow { color: var(--teal-hi); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; margin: 0 0 14px; }
+  h1 { font-size: clamp(38px, 5.6vw, 68px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 18px; }
+  h1 span { color: var(--teal-hi); }
+  .pitch { color: var(--muted); font-size: clamp(17px, 1.6vw, 20px); margin: 0 0 28px; max-width: 34ch; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 12px 22px; font-weight: 650; font-size: 16px;
+         border: 1px solid transparent; transition: transform .15s ease, filter .15s ease; }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); filter: brightness(1.12); }
+  .btn.primary { background: var(--teal-ink); color: #fff; box-shadow: 0 8px 30px rgba(20,137,143,.35); }
+  .btn.ghost { border-color: var(--line); color: var(--ink); background: rgba(255,255,255,.03); }
+  .stats { display: flex; gap: 26px; margin-top: 34px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .stats b { display: block; color: var(--ink); font-size: 26px; line-height: 1.1; }
+
+  .stage { position: relative; width: 100%; aspect-ratio: 1200 / 940; }
+  .stage .box { position: absolute; left: 0; top: 0; width: 1200px; height: 940px; transform-origin: 0 0; }
+  .stage img.case { position: absolute; inset: 0; width: 1200px; height: 940px; filter: drop-shadow(0 40px 60px rgba(0,0,0,.6)); }
+  .stage .scr { position: absolute; left: 0; top: 0; width: 284px; height: 76px; transform-origin: 0 0; background: #000; overflow: hidden; }
+  .stage .scr video { width: 284px; height: 76px; display: block; image-rendering: pixelated; object-fit: fill; transition: opacity .35s; }
+  .stage .scr::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                       background: linear-gradient(115deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 38%); }
+  .now { position: absolute; right: 4%; bottom: 3%; font-size: 13px; color: var(--muted); background: rgba(11,15,23,.7);
+         border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+  .now b { color: var(--ink); }
+  @media (max-width: 860px) {
+    .hero { padding-top: 32px; }
+    .hero .wrap { grid-template-columns: 1fr; }
+    .stage { order: -1; margin: -10px -6px 0; width: calc(100% + 12px); }
+  }
+
+  /* Sections */
+  section { padding: 72px 0 24px; }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+  h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.015em; margin: 0; }
+  .head p { color: var(--muted); margin: 8px 0 0; max-width: 52ch; }
+  .chip { font-size: 13.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+  .chip b { color: var(--teal-hi); }
+
+  /* Project gallery */
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .proj { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: 20px;
+          padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden;
+          transition: border-color .2s, transform .2s; }
+  .proj:hover { border-color: #2C4750; transform: translateY(-3px); }
+  .proj.big { grid-column: span 2; }
+  .bezel { background: #121417; border-radius: 12px; padding: 4.2% 3.2%; position: relative;
+           box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 6px rgba(0,0,0,.6), 0 20px 40px -20px rgba(0,0,0,.8); }
+  .bezel .glass { position: relative; aspect-ratio: 284 / 76; background: #000; border-radius: 3px; overflow: hidden;
+                  box-shadow: 0 0 0 2px #050607, 0 0 40px -8px var(--glow, rgba(20,137,143,.25)); }
+  .glass video, .glass img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; object-fit: fill; }
+  .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                  background: linear-gradient(110deg, rgba(255,255,255,.08), rgba(255,255,255,0) 40%); }
+  .glass .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 13px; }
+  .proj h3 { margin: 0; font-size: 22px; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .proj h3 small { font-size: 14px; font-weight: 500; color: var(--teal-hi); }
+  .proj p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+  .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .row a.src { font-size: 14px; color: var(--muted); }
+  button.install { background: var(--teal-ink); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px;
+                   font: 650 15px/1.2 inherit; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  button.install:hover { filter: brightness(1.15); }
+  button.install svg { width: 16px; height: 16px; }
+  .soon { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 8px 14px; }
+  .note { font-size: 13.5px; color: var(--warn); }
+  @media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } .proj.big { grid-column: auto; } .proj { padding: 12px 12px 16px; border-radius: 16px; } }
+
+  /* Install steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0; margin: 0; list-style: none; counter-reset: s; }
+  .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 20px 66px; position: relative; counter-increment: s; color: var(--muted); }
+  .steps li b { color: var(--ink); }
+  .steps li::before { content: counter(s); position: absolute; left: 18px; top: 18px; width: 34px; height: 34px; border-radius: 50%;
+                      background: var(--teal); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .caution { background: var(--warn-bg); border: 1px solid #4A2426; border-radius: 16px; padding: 16px 18px; margin: 18px 0 0; color: #E6CFCF; }
   .caution b { color: var(--warn); }
-  .caution details { margin-top: 8px; }
-  .caution img { width: 100%; max-width: 720px; border-radius: 6px; margin-top: 10px; display: block; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  .shot { background: var(--screen); aspect-ratio: 284 / 76; display: grid; place-items: center; overflow: hidden; }
-  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .shot.wide { aspect-ratio: auto; }
-  .shot.wide img { height: auto; object-fit: contain; }
-  .shot span { color: #6E7A7D; font-size: 13px; }
-  .body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .body h3 { margin: 0; font-size: 17px; }
-  .body p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1; }
-  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .row a { font-size: 14px; }
-  button.install { background: var(--teal-ink); color: #fff; border: 0; border-radius: 8px; padding: 9px 18px;
-                   font: 600 15px/1.2 inherit; cursor: pointer; }
-  button.install:hover { filter: brightness(1.1); }
-  .soon { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 7px 12px; }
-  .note { font-size: 14px; color: var(--warn); }
+  .caution summary { cursor: pointer; color: var(--ink); margin-top: 6px; }
+  .caution img { width: 100%; max-width: 720px; border-radius: 10px; margin-top: 12px; display: block; }
+  .tip { color: var(--dim); font-size: 14.5px; margin: 14px 0 0; }
   #nobrowser { display: none; }
-  footer { margin-top: 48px; color: var(--muted); font-size: 13.5px; }
-  @media (max-width: 520px) { h1 { font-size: 24px; } .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Basics */
+  .mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .mini .proj { padding: 10px 10px 14px; border-radius: 14px; gap: 10px; }
+  .mini .bezel { border-radius: 8px; padding: 3% 2.5%; }
+  .mini h3 { font-size: 16px; }
+  .mini p { font-size: 13.5px; }
+  .mini .wide .glass { aspect-ratio: 868 / 748; }
+  .mini .wide .glass img { object-fit: cover; image-rendering: auto; }
+  h4.sub { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin: 30px 0 12px; }
+
+  /* Links */
+  .links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .links a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; color: var(--muted); font-size: 14.5px;
+             transition: border-color .2s, transform .2s; }
+  .links a:hover { text-decoration: none; border-color: var(--teal); transform: translateY(-2px); }
+  .links a b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+  .links a b::after { content: " →"; color: var(--teal-hi); }
+  @media (max-width: 860px) { .links { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .links { grid-template-columns: 1fr; } }
+
+  footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 0 48px; color: var(--dim); font-size: 13.5px; }
+  footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  footer img { height: 24px; display: block; }
+
+  /* Scroll reveal */
+  .reveal { opacity: 0; transform: translateY(28px) scale(.985); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/lockup-dark.svg">
-      <img src="images/lockup-light.svg" alt="Lonely Binary">
-    </picture>
-  </header>
-  <h1>Flash JogDeck from your browser</h1>
-  <p class="lead">Put any example on your ESP32-S3 board with one click. No Arduino IDE, nothing to install.
-    It works in <b>Chrome</b> or <b>Edge</b> on a computer (Windows, macOS, Linux, ChromeOS).
-    The source of every example is on <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">GitHub</a>.</p>
-
-  <p class="caution" id="nobrowser"><b>This browser cannot talk to USB ports.</b> Open this page in Chrome or Edge on a computer.</p>
-
-  <div class="caution">
-    <b>Check the ESP32-S3 board before you plug in USB.</b> Its two USB-C ports must be at the end away from the wheel,
-    next to the SPEAKER and BATTERY connectors, with every pin in its own socket hole. Plugged in wrong, it can burn.
-    <details><summary>Show me</summary>
-      <img src="images/jogdeck-assembly.gif" alt="Animation: the ESP32-S3 board the wrong way round and shifted by one pin, both crossed out, then the right way with the USB-C ports away from the wheel" loading="lazy" width="720" height="464">
-    </details>
+<header class="top">
+  <div class="wrap">
+    <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck" aria-label="Lonely Binary"><img src="images/lockup-dark.svg" alt="Lonely Binary"></a>
+    <nav>
+      <a href="#projects">Projects</a>
+      <a class="opt" href="#install">Install</a>
+      <a class="opt" href="#basics">Basics</a>
+      <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">GitHub</a>
+    </nav>
   </div>
+</header>
 
-  <ol class="steps">
-    <li>Plug a USB-C cable into the port marked <b>UART</b> on the ESP32-S3 board.</li>
-    <li>Click <b>Install</b> under an example and pick the port in the list (USB Serial, CH340 or similar).</li>
-    <li>Wait about a minute. JogDeck restarts with the new program.</li>
-  </ol>
-  <p class="lead">Nothing in the list? Try the other port, marked <b>USB</b>: hold <b>BOOT</b>, press <b>RESET</b>, let go of
-    BOOT, then click Install again. After installing, press RESET once.</p>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">ESP32-S3 Blueprints No.03</p>
+      <h1>One long screen.<br>One jog wheel.<br><span>Twelve little machines.</span></h1>
+      <p class="pitch">JogDeck turns an ESP32-S3 into a desk gadget with a 2.25″ screen, a wheel and a speaker. Pick a project and install it from your browser in about a minute.</p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">See the projects ↓</a>
+        <a class="btn ghost" href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">Source on GitHub</a>
+      </div>
+      <div class="stats"><div><b id="nproj">12</b>projects</div><div><b>1 click</b>to install</div><div><b>284×76</b>pixels</div><div><b>100%</b>open source</div></div>
+    </div>
+    <div class="stage" id="stage" aria-label="JogDeck in its case, the screen playing each project in turn">
+      <div class="box" id="box">
+        <img class="case" src="images/jogdeck-case-hero.webp" alt="JogDeck in the black and teal printed case" fetchpriority="high">
+        <div class="scr" id="scr"><video id="herovid" muted playsinline autoplay preload="auto" poster="images/project-flipclock.png"></video></div>
+      </div>
+      <span class="now" id="now">Now playing: <b>FlipClock</b></span>
+    </div>
+  </div>
+</div>
 
-  <div id="groups"><p class="lead">Loading the examples…</p></div>
+<section id="projects">
+  <div class="wrap">
+    <div class="head reveal">
+      <div><h2>What will yours be today?</h2>
+        <p>Every project is a complete program with its full source. Hit <b>Install</b>, pick the port, and JogDeck becomes that thing.</p></div>
+      <span class="chip">Works in <b>Chrome</b> or <b>Edge</b> on a computer</span>
+    </div>
+    <div class="gallery" id="gallery"><p class="tip">Loading the projects…</p></div>
+  </div>
+</section>
 
-  <footer>
-    <span id="ver"></span> · Built from the examples in the repository by GitHub Actions, the same for everyone. No Wi-Fi name or
-    password is inside: Radio asks for your Wi-Fi on its own setup page.
-    Installing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.
-  </footer>
-</main>
+<section id="install">
+  <div class="wrap">
+    <div class="head reveal"><div><h2>Install in three steps</h2><p>No Arduino IDE, nothing to download. Windows, macOS, Linux or ChromeOS.</p></div></div>
+    <p class="caution" id="nobrowser"><b>This browser cannot talk to USB ports.</b> Open this page in Chrome or Edge on a computer.</p>
+    <ol class="steps reveal">
+      <li><b>Plug in USB-C</b> on the port marked <b>UART</b> on the ESP32-S3 board.</li>
+      <li><b>Click Install</b> on a project and pick the port (USB Serial, CH340 or similar).</li>
+      <li><b>Wait about a minute.</b> JogDeck restarts as the new program.</li>
+    </ol>
+    <div class="caution reveal">
+      <b>First time? Check the ESP32-S3 board before you plug in USB.</b> Its USB-C ports go at the end away from the wheel,
+      every pin in its own socket hole. Plugged in wrong, it can burn.
+      <details><summary>Show me how</summary>
+        <img src="images/jogdeck-assembly.gif" alt="Animation: the ESP32-S3 board the wrong way round and shifted by one pin, both crossed out, then the right way with the USB-C ports away from the wheel" loading="lazy" width="720" height="464">
+      </details>
+    </div>
+    <p class="tip">Nothing in the port list? Use the port marked <b>USB</b>: hold <b>BOOT</b>, press <b>RESET</b>, let go of BOOT, then click Install again. After installing, press RESET once.</p>
+  </div>
+</section>
+
+<section id="basics">
+  <div class="wrap">
+    <div class="head reveal"><div><h2>Learn it part by part</h2><p>Short examples for the screen, the wheel, the speaker, the battery and sleep, then 27 LVGL widgets driven by the wheel.</p></div></div>
+    <div id="basicsgrid"></div>
+  </div>
+</section>
+
+<section id="more">
+  <div class="wrap">
+    <div class="head reveal"><div><h2>Go deeper</h2></div></div>
+    <div class="links reveal">
+      <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/examples/01_Basics/README.md"><b>Getting started</b>Arduino IDE setup, board settings and the first sketch.</a>
+      <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/docs/hardware.md"><b>Hardware</b>Pins, battery, speaker and plugging in the board safely.</a>
+      <a href="https://github.com/Lonely-Binary/LonelyBinaryJogDeck"><b>The library</b>LonelyBinaryJogDeck: screen, wheel, sound and sleep in one line each.</a>
+      <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/case/README.md"><b>3D-printed case</b>Two snap-together shells and a desk stand, no supports.</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img src="images/lockup-dark.svg" alt="Lonely Binary">
+    <span><span id="ver"></span> · Built by GitHub Actions from the examples in the repository, the same for everyone. No Wi-Fi name or password is inside: projects that go online ask for your Wi-Fi on their own setup page. Installing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.</span>
+  </div>
+</footer>
+
 <script>
   if (!('serial' in navigator)) document.getElementById('nobrowser').style.display = 'block';
   const el = (tag, attrs = {}, ...kids) => {
@@ -110,32 +250,121 @@
     for (const k of kids) e.append(k);
     return e;
   };
+  const html = s => { const t = document.createElement('template'); t.innerHTML = s; return t.content; };
+
+  // Gallery order and the short line on each card (the description comes from the sketch).
+  const ORDER = ['FlipClock', 'LuckyReels', 'Fishing', 'Oracle', 'Weather', 'Blocks', 'Ticker', 'Radio', 'Focus', 'LightPainter', 'Control', 'Timer'];
+  const BIG = ['FlipClock', 'LuckyReels'];
+  const TAG = {
+    FlipClock: 'a split-flap clock that really flips', LuckyReels: 'pull the lever', Fishing: 'a one-minute fishing game',
+    Oracle: 'ask, spin, reveal', Weather: 'three cities, seven days', Blocks: 'falling blocks, sideways', Ticker: 'markets on your desk',
+    Radio: 'internet radio with a dial', Focus: 'a pomodoro tide', LightPainter: 'paint with light', Control: 'a knob for your computer',
+    Timer: 'tea, work, breaks'
+  };
+  const GLOW = { FlipClock: 'rgba(230,230,220,.18)', LuckyReels: 'rgba(255,190,40,.28)', Fishing: 'rgba(60,170,255,.25)', Oracle: 'rgba(170,90,255,.3)',
+    Weather: 'rgba(255,170,60,.22)', Blocks: 'rgba(0,230,255,.28)', Ticker: 'rgba(40,220,120,.22)', Radio: 'rgba(255,120,60,.25)',
+    Focus: 'rgba(40,180,200,.28)', LightPainter: 'rgba(255,80,200,.28)', Control: 'rgba(80,140,255,.25)', Timer: 'rgba(255,200,120,.2)' };
+  const DL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>';
+
+  function installRow(ex) {
+    const row = el('div', {class: 'row'});
+    if (ex.manifest) {
+      const b = el('esp-web-install-button', {manifest: ex.manifest});
+      const btn = el('button', {class: 'install', slot: 'activate'}); btn.append(html(DL), 'Install');
+      b.append(btn);
+      b.append(el('span', {slot: 'unsupported', class: 'note'}, 'Use Chrome or Edge on a computer'));
+      b.append(el('span', {slot: 'not-allowed', class: 'note'}, 'Open this page over https'));
+      row.append(b);
+    } else {
+      row.append(el('span', {class: 'soon'}, ex.status === 'not yet in the repo' ? 'Coming soon' : 'Not available in this build'));
+    }
+    row.append(el('a', {class: 'src', href: 'https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/' + ex.source}, 'Source ↗'));
+    return row;
+  }
+  function screen(ex, wide) {
+    const glass = el('div', {class: 'glass'});
+    if (ex.loop) {
+      const v = el('video', {muted: '', loop: '', playsinline: '', preload: 'none', 'data-src': ex.loop, 'aria-label': ex.id + ' running on JogDeck'});
+      v.muted = true; if (ex.image) v.poster = ex.image;
+      glass.append(v);
+    } else if (ex.image) glass.append(el('img', {src: ex.image, alt: ex.id + ' on the JogDeck screen', loading: 'lazy'}));
+    else glass.append(el('div', {class: 'ph'}, 'Screenshot coming'));
+    const b = el('div', {class: 'bezel' + (wide ? ' wide' : '')}, glass);
+    if (GLOW[ex.id]) b.style.setProperty('--glow', GLOW[ex.id]);
+    return b;
+  }
+  function card(ex, cls) {
+    const h = el('h3', {}, ex.id);
+    if (TAG[ex.id]) h.append(el('small', {}, TAG[ex.id]));
+    const c = el('article', {class: 'proj reveal ' + (cls || '')}, screen(ex, ex.id === 'WidgetGallery' ? true : false), h, el('p', {}, ex.text), installRow(ex));
+    if (ex.id === 'WidgetGallery') c.classList.add('wide');
+    return c;
+  }
+
+  // Videos load and play only while they are on screen.
+  const vidObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    for (const e of es) {
+      const v = e.target;
+      if (e.isIntersecting) { if (!v.src && v.dataset.src) { v.preload = 'auto'; v.src = v.dataset.src; } v.play().catch(() => {}); }
+      else v.pause();
+    }
+  }, {rootMargin: '200px 0px'}) : null;
+  const revObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); revObs.unobserve(e.target); }
+  }, {threshold: .12}) : null;
+  function watch(root) {
+    root.querySelectorAll('.reveal:not(.in)').forEach((r, i) => { if (revObs) { r.style.transitionDelay = (i % 2) * 90 + 'ms'; revObs.observe(r); } else r.classList.add('in'); });
+    root.querySelectorAll('video[data-src]').forEach(v => vidObs ? vidObs.observe(v) : (v.src = v.dataset.src, v.play().catch(() => {})));
+  }
+  watch(document);
+
+  // Hero: the screen of the case render plays the projects in turn.
+  const QUAD = [[272, 83], [978, 400], [842, 542], [120, 182]];   // screen corners in jogdeck-case-hero.png (TL, TR, BR, BL)
+  function matrix3d(w, h, q) {
+    // Projective map of the w x h rectangle onto quad q, as a CSS matrix3d.
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    const den = dx1 * dy2 - dx2 * dy1;
+    const g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den;
+    const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3;
+    return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${x0},${y0},0,1)`;
+  }
+  document.getElementById('scr').style.transform = matrix3d(284, 76, QUAD);
+  const stage = document.getElementById('stage'), box = document.getElementById('box');
+  const fit = () => box.style.transform = `scale(${stage.clientWidth / 1200})`;
+  fit(); new ResizeObserver(fit).observe(stage);
+
+  let heroList = [], heroAt = 0;
+  const hv = document.getElementById('herovid'), now = document.getElementById('now');
+  function heroNext() {
+    if (!heroList.length) return;
+    const ex = heroList[heroAt++ % heroList.length];
+    hv.style.opacity = 0;
+    setTimeout(() => { hv.src = ex.loop; hv.play().catch(() => {}); now.innerHTML = 'Now playing: <b>' + ex.id + '</b>'; hv.style.opacity = 1; }, 300);
+  }
+  hv.addEventListener('ended', heroNext);
+  new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? hv.play().catch(() => {}) : hv.pause())).observe(hv);
+
   fetch('firmware/index.json', {cache: 'no-cache'}).then(r => r.json()).then(data => {
     document.getElementById('ver').textContent = 'Build ' + data.version;
-    const root = document.getElementById('groups'); root.textContent = '';
+    const byTitle = t => (data.groups.find(g => g.title === t) || {examples: []}).examples;
+    const projects = byTitle('Projects').slice().sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99));
+    document.getElementById('nproj').textContent = projects.length;
+    const gal = document.getElementById('gallery'); gal.textContent = '';
+    for (const ex of projects) gal.append(card(ex, BIG.includes(ex.id) ? 'big' : ''));
+    heroList = projects.filter(p => p.loop);
+    if (heroList.length) heroNext();
+
+    const bg = document.getElementById('basicsgrid');
     for (const g of data.groups) {
-      root.append(el('h2', {}, g.title));
-      const grid = el('div', {class: 'grid'});
-      for (const ex of g.examples) {
-        const wide = ex.id === 'WidgetGallery';
-        const shot = el('div', {class: 'shot' + (wide ? ' wide' : '')},
-          ex.image ? el('img', {src: ex.image, alt: ex.id + ' on the JogDeck screen', loading: 'lazy'}) : el('span', {}, 'Screenshot coming'));
-        const row = el('div', {class: 'row'});
-        if (ex.manifest) {
-          const b = el('esp-web-install-button', {manifest: ex.manifest});
-          b.append(el('button', {class: 'install', slot: 'activate'}, 'Install'));
-          b.append(el('span', {slot: 'unsupported', class: 'note'}, 'Use Chrome or Edge on a computer'));
-          b.append(el('span', {slot: 'not-allowed', class: 'note'}, 'Open this page over https'));
-          row.append(b);
-        } else {
-          row.append(el('span', {class: 'soon'}, ex.status === 'not yet in the repo' ? 'Coming soon' : 'Not available in this build'));
-        }
-        row.append(el('a', {href: 'https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/' + ex.source}, 'Source'));
-        grid.append(el('div', {class: 'card'}, shot, el('div', {class: 'body'}, el('h3', {}, ex.id), el('p', {}, ex.text), row)));
-      }
-      root.append(grid);
+      if (g.title === 'Projects') continue;
+      bg.append(el('h4', {class: 'sub reveal'}, g.title));
+      const grid = el('div', {class: 'mini'});
+      for (const ex of g.examples) grid.append(card(ex));
+      bg.append(grid);
     }
-  }).catch(() => { document.getElementById('groups').textContent = 'Could not load the list of examples.'; });
+    watch(document);
+  }).catch(() => { document.getElementById('gallery').textContent = 'Could not load the list of examples.'; });
 </script>
 </body>
 </html>
