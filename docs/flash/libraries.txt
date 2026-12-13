@@ -1,3 +1,4 @@
 # Arduino Library Manager libraries the flash-page build installs (one "Name@version" per line).
 # The Lonely Binary libraries come from their GitHub main branches (see .github/workflows/flash-page.yml).
 ESP8266Audio@2.4.3
+ArduinoJson@7.4.3

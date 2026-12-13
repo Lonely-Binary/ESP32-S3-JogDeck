@@ -1,0 +1,404 @@
+// FlipClock drawing - see clock_ui.h
+#include "clock_ui.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "assets.h"
+
+// ── Colours ─────────────────────────────────────────────────────────────────
+static const uint8_t TOP_A[3] = {247, 245, 240};    // top half, at the top
+static const uint8_t TOP_B[3] = {226, 224, 218};    //           at the hinge
+static const uint8_t BOT_A[3] = {236, 234, 229};    // bottom half, at the hinge
+static const uint8_t BOT_B[3] = {214, 212, 206};    //              at the bottom
+static const uint8_t INK[3]   = {22, 24, 28};
+static const uint8_t EDGE[3]  = {92, 92, 94};       // a flap seen edge-on
+
+static const uint16_t C_BG     = rgb565(8, 9, 11);
+static const uint16_t C_TEXT   = rgb565(178, 180, 184);
+static const uint16_t C_ACCENT = rgb565(43, 179, 185);
+static const uint16_t C_CITY   = rgb565(240, 240, 236);
+static const uint16_t C_DIM    = rgb565(120, 122, 128);
+static const uint16_t C_DOT    = rgb565(58, 60, 66);
+
+// Card positions: [six][card] -> x. Cards start at y = CARD_Y.
+#define CARD_Y 3
+static const int X6[6] = {7, 49, 101, 143, 195, 237};          // 40 wide
+static const int X4[4] = {10, 73, 151, 214};                     // 60 wide
+#define INFO_Y 62                                                // top of the text box
+
+// ── Pixels ──────────────────────────────────────────────────────────────────
+static inline void unpack(uint16_t c, int &r, int &g, int &b) {
+  r = (c >> 11) & 31; g = (c >> 5) & 63; b = c & 31;
+}
+// a: 0..256
+static inline uint16_t mix(uint16_t dst, uint16_t src, int a) {
+  if (a >= 256) return src;
+  if (a <= 0) return dst;
+  int dr, dg, db, sr, sg, sb;
+  unpack(dst, dr, dg, db);
+  unpack(src, sr, sg, sb);
+  int r = dr + (((sr - dr) * a) >> 8), g = dg + (((sg - dg) * a) >> 8), b = db + (((sb - db) * a) >> 8);
+  return (uint16_t)((r << 11) | (g << 5) | b);
+}
+// k: 0..256 brightness
+static inline uint16_t shade565(uint16_t c, int k) {
+  if (k >= 256) return c;
+  int r, g, b;
+  unpack(c, r, g, b);
+  return (uint16_t)((((r * k) >> 8) << 11) | (((g * k) >> 8) << 5) | ((b * k) >> 8));
+}
+static inline float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+
+// ── Building the cards ──────────────────────────────────────────────────────
+bool FlipUi::buildSize(Size &s, int w, int h, const uint8_t *digits, void *(*alloc)(size_t)) {
+  s.w = w; s.h = h; s.hinge = h / 2;
+  s.mask = (uint8_t *)alloc(w * h);
+  if (!s.mask) return false;
+  const int R = 5, SS = 4;                    // corner radius, supersampling
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      int cover = 0;
+      for (int sy = 0; sy < SS; sy++)
+        for (int sx = 0; sx < SS; sx++) {
+          float px = x + (sx + 0.5f) / SS, py = y + (sy + 0.5f) / SS;
+          float cx = px < R ? R : px > w - R ? w - R : px;
+          float cy = py < R ? R : py > h - R ? h - R : py;
+          float dx = px - cx, dy = py - cy;
+          if (dx * dx + dy * dy <= R * R) cover++;
+        }
+      int m = cover * 255 / (SS * SS);
+      if (y == s.hinge) m = 0;                                        // the split
+      if ((x < 2 || x >= w - 2) && y >= s.hinge - 1 && y <= s.hinge + 1) m = 0;   // notches
+      s.mask[y * w + x] = (uint8_t)m;
+    }
+  }
+  for (int d = 0; d < 11; d++) {
+    s.face[d] = (uint16_t *)alloc(w * h * 2);
+    if (!s.face[d]) return false;
+    const uint8_t *dm = d < 10 ? digits + d * w * h : nullptr;
+    for (int y = 0; y < h; y++) {
+      float c[3], k = 1;
+      if (y < s.hinge) {
+        float t = (float)y / (s.hinge - 1);
+        for (int i = 0; i < 3; i++) c[i] = TOP_A[i] + (TOP_B[i] - TOP_A[i]) * t;
+        if (y == s.hinge - 1) k = 0.84f;
+      } else {
+        float t = (float)(y - s.hinge - 1) / (h - s.hinge - 2);
+        for (int i = 0; i < 3; i++) c[i] = BOT_A[i] + (BOT_B[i] - BOT_A[i]) * clampf(t, 0, 1);
+        if (y == s.hinge + 1) k = 0.74f;
+        if (y == s.hinge + 2) k = 0.90f;
+      }
+      for (int x = 0; x < w; x++) {
+        float a = dm ? dm[y * w + x] / 255.0f : 0;
+        float px[3];
+        for (int i = 0; i < 3; i++) px[i] = (c[i] + (INK[i] - c[i]) * a) * k;
+        s.face[d][y * w + x] = rgb565((uint8_t)px[0], (uint8_t)px[1], (uint8_t)px[2]);
+      }
+    }
+  }
+  return true;
+}
+
+bool FlipUi::begin(void *(*alloc)(size_t)) {
+  return buildSize(_small, DIGIT_S_W, DIGIT_S_H, &DIGIT_S[0][0], alloc) &&
+         buildSize(_large, DIGIT_L_W, DIGIT_L_H, &DIGIT_L[0][0], alloc);
+}
+
+// ── Cards ───────────────────────────────────────────────────────────────────
+void FlipUi::setSeconds(bool on) {
+  if (on == _six) return;
+  _six = on;
+  for (Card &c : _card) { c.cur = c.to = c.target; c.flipping = false; }
+}
+
+void FlipUi::set(const uint8_t *digits) {
+  int n = _six ? 6 : 4;
+  for (int i = 0; i < n; i++) {
+    Card &c = _card[i];
+    c.cur = c.to = c.target = digits[i];
+    c.flipping = false;
+  }
+}
+
+void FlipUi::startFlip(int i, uint32_t at) {
+  Card &c = _card[i];
+  if (c.riffle && c.cur != BLANK && c.target != BLANK) c.to = (uint8_t)((c.cur + 1) % c.wrap);
+  else c.to = c.target;
+  c.last = c.to == c.target;
+  c.dur = c.last ? timing.flipMs : timing.riffleMs;
+  c.fallPart = c.last ? timing.fallPart : 1.0f;
+  c.start = at;
+  c.flipping = true;
+}
+
+void FlipUi::show(const uint8_t *digits, uint32_t now, bool riffle, const uint8_t *wrap) {
+  int n = _six ? 6 : 4, k = 0;
+  for (int i = n - 1; i >= 0; i--) {
+    Card &c = _card[i];
+    if (digits[i] == c.target) continue;
+    c.target = digits[i];
+    c.riffle = riffle;
+    c.wrap = wrap ? wrap[i] : 10;
+    if (c.wrap < 2 || c.cur >= c.wrap) c.riffle = false;
+    if (!c.flipping) startFlip(i, now + k * timing.staggerMs);
+    k++;
+  }
+}
+
+float FlipUi::angle(const Card &c, uint32_t now, bool &done) const {
+  done = false;
+  if ((int32_t)(now - c.start) <= 0) return 0;
+  float t = (float)(now - c.start) / c.dur;
+  if (t >= 1) { done = true; return 180; }
+  if (t < c.fallPart) return 180.0f * powf(t / c.fallPart, timing.fallPower);
+  float v = (t - c.fallPart) / (1 - c.fallPart);
+  return 180.0f - timing.bounceDeg * sinf((float)M_PI * v) * (1 - 0.4f * v);
+}
+
+bool FlipUi::busy(uint32_t now) const {
+  int n = _six ? 6 : 4;
+  for (int i = 0; i < n; i++)
+    if (_card[i].flipping) return true;
+  if (now - _leftAt < 400 || now - _rightAt < 400) return true;
+  return false;
+}
+
+// Draw rows r0..r1-1 of a face, brightness shade, and a shadow that fades
+// out downwards from screen row shadowY.
+void FlipUi::blit(uint16_t *fb, const Size &s, const uint16_t *face, int x, int y, int r0, int r1, float shade,
+                  float shadowY, float shadow) const {
+  for (int r = r0; r < r1; r++) {
+    int sy = y + r;
+    if (sy < 0 || sy >= UI_H) continue;
+    float k = shade;
+    if (shadow > 0 && shadowY >= 0) {
+      float d = (sy + 0.5f - shadowY) / 13.0f;
+      if (d >= 0 && d < 1) k *= 1 - shadow * (1 - d) * (1 - d);
+    }
+    int ki = (int)(k * 256);
+    const uint16_t *src = face + r * s.w;
+    const uint8_t *m = s.mask + r * s.w;
+    uint16_t *dst = fb + sy * UI_W + x;
+    for (int c = 0; c < s.w; c++) {
+      if (x + c < 0 || x + c >= UI_W) continue;
+      int a = m[c];
+      if (!a) continue;
+      uint16_t px = shade565(src[c], ki);
+      dst[c] = a == 255 ? px : mix(dst[c], px, a + 1);
+    }
+  }
+}
+
+// One flap at deg degrees: top = the old top half falling (0..90),
+// otherwise the new bottom half coming down (90..180).
+void FlipUi::drawFlap(uint16_t *fb, const Size &s, const uint16_t *face, bool top, float deg, int x, int y) const {
+  float psi = top ? deg : 180 - deg;                 // angle away from lying flat on the card
+  float rad = psi * (float)M_PI / 180;
+  float cs = cosf(rad), sn = sinf(rad);
+  if (cs < 0.004f) return;
+  float vp = s.hinge + 0.5f;                         // pivot, in card rows
+  float smax = top ? vp : s.h - vp;
+  float D = timing.eye * s.hinge;
+  float P = y + vp;                                  // pivot on the screen
+  float umax = smax * cs * D / (D - smax * sn);
+  float cx = x + s.w * 0.5f;
+  float bright = top ? 0.58f + 0.42f * cs : 0.62f + 0.38f * cs;
+  // a little light catches the flap near the hinge, less at the free edge
+  int dir = top ? -1 : 1;
+  int rows = (int)ceilf(umax + 0.5f);
+  for (int j = 0; j < rows; j++) {
+    // screen row centre j+0.5 away from the pivot (pivot sits mid-row)
+    int sy = top ? (int)floorf(P - 0.5f) - j : (int)floorf(P + 0.5f) + j;
+    if (sy < 0 || sy >= UI_H) continue;
+    float u = fabsf(sy + 0.5f - P);
+    float cover = clampf(umax - (u - 0.5f), 0, 1);
+    if (cover <= 0) continue;
+    float sdist = u * D / (cs * D + u * sn);
+    if (sdist > smax) sdist = smax;
+    float k = D / (D - sdist * sn);
+    float v = vp + dir * sdist - 0.5f;               // source row, centre-based
+    int v0 = (int)floorf(v);
+    float fv = v - v0;
+    if (v0 < 0) { v0 = 0; fv = 0; }
+    if (v0 >= s.h - 1) { v0 = s.h - 2; fv = 1; }
+    float b = bright * (top ? 1.0f - 0.10f * sdist / smax : 0.92f + 0.08f * sdist / smax);
+    int bi = (int)(b * 256);
+    float half = s.w * 0.5f * k;
+    int x0 = (int)floorf(cx - half), x1 = (int)ceilf(cx + half);
+    for (int px = x0; px < x1; px++) {
+      if (px < 0 || px >= UI_W) continue;
+      float sx = s.w * 0.5f + (px + 0.5f - cx) / k - 0.5f;
+      int u0 = (int)floorf(sx);
+      float fu = sx - u0;
+      // bilinear: mask with zero outside, colour clamped
+      float m = 0;
+      int r, g, bb;
+      float cr = 0, cg = 0, cb = 0, wsum = 0;
+      for (int dy = 0; dy < 2; dy++)
+        for (int dx = 0; dx < 2; dx++) {
+          int xx = u0 + dx, yy = v0 + dy;
+          float w = (dx ? fu : 1 - fu) * (dy ? fv : 1 - fv);
+          if (xx < 0 || xx >= s.w || w <= 0) continue;
+          float mm = s.mask[yy * s.w + xx] / 255.0f;
+          // the split row has no colour of its own: skip it, keep its weight in the mask
+          m += w * mm;
+          if (mm <= 0) continue;
+          unpack(face[yy * s.w + xx], r, g, bb);
+          cr += w * mm * r; cg += w * mm * g; cb += w * mm * bb; wsum += w * mm;
+        }
+      if (m <= 0.002f || wsum <= 0) continue;
+      uint16_t c = (uint16_t)(((int)(cr / wsum + 0.5f) << 11) | ((int)(cg / wsum + 0.5f) << 5) | (int)(cb / wsum + 0.5f));
+      c = shade565(c, bi);
+      uint16_t *d = fb + sy * UI_W + px;
+      *d = mix(*d, c, (int)(m * cover * 256));
+    }
+  }
+}
+
+void FlipUi::drawCard(uint16_t *fb, int i, uint32_t now) {
+  const Size &s = _six ? _small : _large;
+  const Card &c = _card[i];
+  int x = _six ? X6[i] : X4[i], y = CARD_Y;
+  bool done;
+  float deg = c.flipping ? angle(c, now, done) : 0;
+  if (!c.flipping || deg <= 0) {
+    blit(fb, s, s.face[c.cur], x, y, 0, s.h, 1);
+    return;
+  }
+  // behind: the new top (in the falling flap's shade), the old bottom
+  float topShade = deg < 90 ? 0.78f + 0.22f * (deg / 90) : 1;
+  blit(fb, s, s.face[c.to], x, y, 0, s.hinge, topShade);
+  float P = y + s.hinge + 0.5f;
+  if (deg < 90) {
+    // the top flap leans out over the bottom half and darkens it a little
+    blit(fb, s, s.face[c.cur], x, y, s.hinge, s.h, 1, P, 0.30f * sinf(deg * (float)M_PI / 180));
+  } else {
+    float psi = (180 - deg) * (float)M_PI / 180;
+    float D = timing.eye * s.hinge, smax = s.h - (s.hinge + 0.5f);
+    float edge = P + smax * cosf(psi) * D / (D - smax * sinf(psi));
+    float strength = 0.40f * sinf(psi) + 0.12f;
+    blit(fb, s, s.face[c.cur], x, y, s.hinge, s.h, 1, edge - 1, strength);
+  }
+}
+
+// ── Info row ────────────────────────────────────────────────────────────────
+int uiTextWidth(const char *s) {
+  int pen = 0;
+  for (; *s; s++) {
+    int ch = (uint8_t)*s;
+    if (ch < 32 || ch > 126) ch = '?';
+    pen += SMALL_GLYPHS[ch - 32].adv16;
+  }
+  return (pen + 8) >> 4;
+}
+
+void uiText(uint16_t *fb, int x, int y, const char *s, uint16_t color, int clipTop, int clipBottom, uint8_t alpha,
+            int accentChars, uint16_t accent, int dimFrom, uint16_t dim) {
+  int pen = 0;
+  for (int n = 0; s[n]; n++) {
+    int ch = (uint8_t)s[n];
+    if (ch < 32 || ch > 126) ch = '?';
+    const SmallGlyph &g = SMALL_GLYPHS[ch - 32];
+    uint16_t col = n < accentChars ? accent : n >= dimFrom ? dim : color;
+    int gx = x + ((pen + 8) >> 4) + g.x0;
+    for (int r = 0; r < SMALL_H; r++) {
+      int sy = y + r;
+      if (sy < clipTop || sy >= clipBottom || sy < 0 || sy >= UI_H) continue;
+      for (int c = 0; c < g.w; c++) {
+        int sx = gx + c;
+        if (sx < 0 || sx >= UI_W) continue;
+        int a = SMALL_DATA[g.off + r * g.w + c] * alpha / 255;
+        if (!a) continue;
+        uint16_t *d = fb + sy * UI_W + sx;
+        *d = mix(*d, col, a + 1);
+      }
+    }
+    pen += g.adv16;
+  }
+}
+
+void FlipUi::info(const char *left, const char *right, uint32_t now, uint8_t accentLeft, uint8_t dimRightFrom) {
+  if (strcmp(left, _left)) {
+    strcpy(_oldLeft, _left); _oldAccent = _accent;
+    strncpy(_left, left, sizeof _left - 1);
+    _leftAt = now;
+  }
+  _accent = accentLeft;
+  if (strcmp(right, _right)) {
+    strcpy(_oldRight, _right); _oldDimFrom = _dimFrom;
+    strncpy(_right, right, sizeof _right - 1);
+    _rightAt = now;
+  }
+  _dimFrom = dimRightFrom;
+}
+
+static float easeOut(float t) { t = clampf(t, 0, 1); return 1 - (1 - t) * (1 - t) * (1 - t); }
+
+void FlipUi::drawInfo(uint16_t *fb, uint32_t now) {
+  const int top = 60, bottom = UI_H;
+  const int lx = _six ? X6[0] : X4[0];
+  const int rx = _six ? X6[5] + _small.w : X4[3] + _large.w;
+  // left: rolls up when it changes
+  float p = easeOut((now - _leftAt) / 360.0f);
+  if (p < 1 && _oldLeft[0]) uiText(fb, lx, INFO_Y - (int)(p * 14), _oldLeft, C_TEXT, top, bottom, (uint8_t)(255 * (1 - p)), _oldAccent, C_ACCENT);
+  uiText(fb, lx, INFO_Y + (int)((1 - p) * 14), _left, C_TEXT, top, bottom, (uint8_t)(255 * p), _accent, C_ACCENT);
+  // right
+  float q = easeOut((now - _rightAt) / 360.0f);
+  if (q < 1 && _oldRight[0])
+    uiText(fb, rx - uiTextWidth(_oldRight), INFO_Y - (int)(q * 14), _oldRight, C_CITY, top, bottom, (uint8_t)(255 * (1 - q)), 0, 0, _oldDimFrom, C_DIM);
+  uiText(fb, rx - uiTextWidth(_right), INFO_Y + (int)((1 - q) * 14), _right, C_CITY, top, bottom, (uint8_t)(255 * q), 0, 0, _dimFrom, C_DIM);
+  // dots between them
+  if (_dotCount > 1) {
+    int lw = lx + uiTextWidth(_left), rw = rx - uiTextWidth(_right);
+    int span = (_dotCount - 1) * 6;
+    if (rw - lw < span + 14) return;                  // no room: no dots
+    int cx = (lw + rw) / 2 - span / 2;
+    for (int i = 0; i < _dotCount; i++) {
+      uint16_t col = i == _dotCur ? C_CITY : C_DOT;
+      int x = cx + i * 6, y = 67;
+      for (int dy = 0; dy < 2; dy++)
+        for (int dx = 0; dx < 2; dx++)
+          if (x + dx >= 0 && x + dx < UI_W) fb[(y + dy) * UI_W + x + dx] = col;
+    }
+  }
+}
+
+// ── A frame ─────────────────────────────────────────────────────────────────
+bool FlipUi::render(uint16_t *fb, uint32_t now) {
+  if (freeze) now = frozenAt;
+  int n = _six ? 6 : 4;
+  // move the cards on
+  for (int i = 0; i < n; i++) {
+    Card &c = _card[i];
+    if (!c.flipping) continue;
+    bool done;
+    angle(c, now, done);
+    if (done) {
+      c.cur = c.to;
+      c.flipping = false;
+      _landed++;
+      if (c.cur != c.target) startFlip(i, c.start + c.dur);
+    }
+  }
+  for (int i = 0; i < UI_W * UI_H; i++) fb[i] = C_BG;
+  for (int i = 0; i < n; i++) drawCard(fb, i, now);
+  const Size &s = _six ? _small : _large;
+  for (int i = 0; i < n; i++) {
+    Card &c = _card[i];
+    if (!c.flipping) continue;
+    bool done;
+    float deg = angle(c, now, done);
+    if (deg <= 0) continue;
+    int x = _six ? X6[i] : X4[i];
+    if (deg < 90) drawFlap(fb, s, s.face[c.cur], true, deg, x, CARD_Y);
+    else drawFlap(fb, s, s.face[c.to], false, deg, x, CARD_Y);
+    if (fabsf(deg - 90) < 7) {                        // the flap edge-on: a thin line
+      int y = CARD_Y + s.hinge;
+      uint16_t e = rgb565(EDGE[0], EDGE[1], EDGE[2]);
+      for (int px = x + 1; px < x + s.w - 1; px++) fb[y * UI_W + px] = e;
+    }
+  }
+  drawInfo(fb, now);
+  return busy(now);
+}
