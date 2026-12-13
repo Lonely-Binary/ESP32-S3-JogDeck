@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Build every example in docs/flash/examples.json into one merged binary and an ESP Web Tools manifest,
+and put them, with the page, into a folder that GitHub Pages serves.
+
+  python3 tools/flash/build.py OUT_DIR [--only ID ...]
+
+Needs arduino-cli with the esp32 core and the JogDeck libraries installed, and esptool (pip install esptool).
+No Wi-Fi name, password or other secret is ever passed to the compiler: every binary is the plain example,
+the same for everyone. Radio asks for Wi-Fi on its own setup page.
+"""
+import json, os, shutil, subprocess, sys, datetime, glob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CFG = json.load(open(os.path.join(ROOT, 'docs/flash/examples.json')))
+
+
+def run(cmd, **kw):
+    print('+', ' '.join(cmd), flush=True)
+    return subprocess.run(cmd, **kw)
+
+
+def boot_app0():
+    out = subprocess.run(['arduino-cli', 'config', 'get', 'directories.data'], capture_output=True, text=True).stdout.strip()
+    hits = sorted(glob.glob(os.path.join(out, 'packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin')))
+    if not hits:
+        sys.exit('boot_app0.bin not found: is the esp32 core installed?')
+    return hits[-1]
+
+
+def fqbn(ex):
+    opts = dict(o.split('=') for o in CFG['options'].split(','))
+    opts.update(dict(o.split('=') for o in ex.get('options', '').split(',') if o))   # an example may change one option
+    return CFG['board'] + ':' + ','.join(f'{k}={v}' for k, v in opts.items())
+
+
+def build(ex, out, tmp, app0, version):
+    src = os.path.join(ROOT, ex['path'])
+    if not os.path.exists(os.path.join(src, os.path.basename(src) + '.ino')):
+        return 'not yet in the repo'
+    bdir = os.path.join(tmp, ex['id'])
+    r = run(['arduino-cli', 'compile', '-b', fqbn(ex), '--output-dir', bdir, src])
+    if r.returncode:
+        return 'build failed'
+    name = os.path.basename(src) + '.ino'
+    fw = os.path.join(out, 'firmware', ex['id'])
+    os.makedirs(fw, exist_ok=True)
+    binf = os.path.join(fw, ex['id'] + '.bin')
+    # Merge only what is needed (the core's own merged.bin is padded to the full 16 MB)
+    r = run([sys.executable, '-m', 'esptool', '--chip', 'esp32s3', 'merge-bin', '-o', binf,
+             '--flash-mode', 'keep', '--flash-freq', 'keep', '--flash-size', 'keep',
+             '0x0', os.path.join(bdir, name + '.bootloader.bin'),
+             '0x8000', os.path.join(bdir, name + '.partitions.bin'),
+             '0xe000', app0,
+             '0x10000', os.path.join(bdir, name + '.bin')])
+    if r.returncode:
+        return 'merge failed'
+    json.dump({'name': 'JogDeck ' + ex['id'], 'version': version, 'new_install_prompt_erase': True,
+               'builds': [{'chipFamily': 'ESP32-S3', 'parts': [{'path': ex['id'] + '.bin', 'offset': 0}]}]},
+              open(os.path.join(fw, 'manifest.json'), 'w'), indent=2)
+    return None
+
+
+def main():
+    out = os.path.abspath(sys.argv[1])
+    only = sys.argv[sys.argv.index('--only') + 1:] if '--only' in sys.argv else None
+    tmp = os.path.join(out + '-build')
+    os.makedirs(out, exist_ok=True)
+    app0 = boot_app0()
+    sha = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'local'
+    version = datetime.date.today().isoformat() + '-' + sha
+    shutil.copy(os.path.join(ROOT, 'docs/flash/index.html'), out)
+    img = os.path.join(out, 'images')
+    os.makedirs(img, exist_ok=True)
+    for f in glob.glob(os.path.join(ROOT, 'docs/images/*')):
+        shutil.copy(f, img)
+    groups, failed = [], []
+    for g in CFG['groups']:
+        items = []
+        for ex in g['examples']:
+            err = 'skipped' if only and ex['id'] not in only else build(ex, out, tmp, app0, version)
+            if err and err not in ('not yet in the repo', 'skipped'):
+                failed.append(ex['id'])
+            has_img = os.path.exists(os.path.join(img, ex.get('image', '-')))
+            items.append({'id': ex['id'], 'text': ex['text'], 'source': ex['path'],
+                          'image': 'images/' + ex['image'] if has_img else None,
+                          'manifest': None if err else f"firmware/{ex['id']}/manifest.json", 'status': err})
+        groups.append({'title': g['title'], 'examples': items})
+    os.makedirs(os.path.join(out, 'firmware'), exist_ok=True)
+    json.dump({'version': version, 'commit': sha, 'groups': groups}, open(os.path.join(out, 'firmware', 'index.json'), 'w'), indent=2)
+    print('built', version, 'failed:', failed or 'none')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

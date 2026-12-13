@@ -14,6 +14,8 @@
   One long screen. One jog switch. Your code.
 </p>
 
+<p align="center"><a href="https://lonely-binary.github.io/ESP32-S3-JogDeck/"><b>Flash from your browser</b></a>: put any example on the board from Chrome or Edge, no Arduino IDE needed.</p>
+
 <p align="center"><img src="docs/images/jogdeck-hero.png" alt="JogDeck, the screen side, with the jog wheel at one end" width="560"></p>
 
 > [!CAUTION]
@@ -31,7 +33,8 @@
 
 ## Examples
 
-Open any folder in the Arduino IDE and upload it. Each one is independent. Start with
+Open any folder in the Arduino IDE and upload it, or try it first with no setup at all:
+[flash it from your browser](https://lonely-binary.github.io/ESP32-S3-JogDeck/). Each one is independent. Start with
 [Getting started](examples/01_Basics/README.md).
 
 ### 1. Basics: one part at a time

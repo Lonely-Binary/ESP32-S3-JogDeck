@@ -1,0 +1,94 @@
+{
+  "board": "esp32:esp32:esp32s3",
+  "options": "FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=default,USBMode=hwcdc",
+  "groups": [
+    {
+      "title": "Basics",
+      "examples": [
+        {
+          "id": "01_Display",
+          "path": "examples/01_Basics/01_Display",
+          "image": "screen-display.png",
+          "text": "Colours, a border and text. Press the wheel to turn the picture round."
+        },
+        {
+          "id": "02_JogSwitch",
+          "path": "examples/01_Basics/02_JogSwitch",
+          "image": "screen-jogswitch.png",
+          "text": "UP, CENTER and DOWN light up as you use the wheel."
+        },
+        {
+          "id": "03_Backlight",
+          "path": "examples/01_Basics/03_Backlight",
+          "image": "screen-backlight.png",
+          "text": "Set the brightness of the screen with the wheel."
+        },
+        {
+          "id": "04_Speaker",
+          "path": "examples/01_Basics/04_Speaker",
+          "image": "screen-speaker.png",
+          "text": "Pick a note, press to play the scale. Needs a speaker on the SPEAKER plug."
+        },
+        {
+          "id": "05_Battery",
+          "path": "examples/01_Basics/05_Battery",
+          "image": "screen-battery.png",
+          "text": "Battery voltage, level and charging."
+        },
+        {
+          "id": "06_RgbLed",
+          "path": "examples/01_Basics/06_RgbLed",
+          "image": "screen-rgbled.png",
+          "text": "Change the colour of the light on the ESP32-S3 board."
+        },
+        {
+          "id": "07_Sleep",
+          "path": "examples/01_Basics/07_Sleep",
+          "image": "screen-sleep.png",
+          "text": "Put everything to sleep on battery, and wake it with the wheel."
+        }
+      ]
+    },
+    {
+      "title": "LVGL",
+      "examples": [
+        {
+          "id": "WidgetGallery",
+          "path": "examples/02_LVGL/WidgetGallery",
+          "image": "widget-gallery.png",
+          "text": "27 LVGL widgets, one per page. Turn pages with the wheel, press it to try the widget."
+        }
+      ]
+    },
+    {
+      "title": "Projects",
+      "examples": [
+        {
+          "id": "Fishing",
+          "path": "examples/03_Projects/Fishing",
+          "image": "project-fishing.png",
+          "text": "A one-minute fishing game on a long, thin lake. Hold the wheel to cast, hold DOWN to reel in."
+        },
+        {
+          "id": "Timer",
+          "path": "examples/03_Projects/Timer",
+          "image": "project-timer.png",
+          "text": "A desk timer for tea, work and breaks. UP / DOWN sets the minutes, press to start."
+        },
+        {
+          "id": "Radio",
+          "path": "examples/03_Projects/Radio",
+          "image": "project-radio.png",
+          "text": "A little internet radio with a tuning dial. Needs a speaker. The first time, scan the code on the screen with your phone to give it your Wi-Fi."
+        },
+        {
+          "id": "Control",
+          "path": "examples/03_Projects/Control",
+          "image": "project-control.png",
+          "text": "A volume knob, media keys and a scroll wheel for your computer. After installing, plug the port marked USB into the computer.",
+          "options": "USBMode=default"
+        }
+      ]
+    }
+  ]
+}

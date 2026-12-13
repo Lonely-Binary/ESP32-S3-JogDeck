@@ -1,0 +1,79 @@
+# Builds every example into a merged binary and publishes the "Flash from your browser" page
+# (docs/flash) to GitHub Pages. Settings > Pages > Source must be "GitHub Actions".
+# No secrets are used: every binary is the plain example, the same for everyone.
+name: Flash page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/**'
+      - 'docs/flash/**'
+      - 'docs/images/**'
+      - 'tools/flash/**'
+      - '.github/workflows/flash-page.yml'
+  schedule:
+    - cron: '0 3 * * 1'   # every Monday, to pick up library updates
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: flash-page
+  cancel-in-progress: true
+
+env:
+  ESP32_CORE: '3.3.12'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install esptool
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino15-esp32-${{ env.ESP32_CORE }}
+
+      - name: Install the esp32 core
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@${ESP32_CORE} --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+      - name: Install the Lonely Binary libraries
+        run: |
+          mkdir -p ~/Arduino/libraries
+          cd ~/Arduino/libraries
+          for r in LonelyBinaryDisplay LonelyBinaryGFX LonelyBinaryLVGL LonelyBinaryJogDeck; do
+            git clone --depth 1 https://github.com/Lonely-Binary/$r.git
+          done
+
+      - name: Build the examples
+        run: |
+          python3 tools/flash/build.py _site || echo "::warning::Some examples did not build; the page shows them as not available"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

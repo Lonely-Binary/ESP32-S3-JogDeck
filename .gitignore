@@ -6,3 +6,7 @@ build/
 .vscode/
 # firmware for the web installer is meant to be committed
 !docs/firmware/**/*.bin
+
+# flash page build output (tools/flash/build.py)
+_site/
+_site-build/

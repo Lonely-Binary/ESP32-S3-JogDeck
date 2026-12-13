@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash JogDeck</title>
+<meta name="description" content="Put any JogDeck example on your ESP32-S3 board from Chrome or Edge, with no software to install.">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  :root {
+    --teal: #14898F; --teal-ink: #117A80; --ink: #1E2224; --muted: #5A6064; --line: #DDE3E3;
+    --bg: #F4F7F7; --card: #FFFFFF; --warn-bg: #FDF1F1; --warn: #B42323; --screen: #0E1112;
+    --improv-primary-color: #117A80; --improv-on-primary-color: #fff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --teal: #2BA7AD; --teal-ink: #4CC0C6; --ink: #E8ECEC; --muted: #A4ADB0; --line: #2C3437;
+      --bg: #121618; --card: #1A2023; --warn-bg: #2A1718; --warn: #F08A8A; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --teal: #2BA7AD; --teal-ink: #4CC0C6; --ink: #E8ECEC; --muted: #A4ADB0; --line: #2C3437;
+    --bg: #121618; --card: #1A2023; --warn-bg: #2A1718; --warn: #F08A8A; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+  header img { height: 36px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 18px 0 6px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--teal); }
+  a { color: var(--teal-ink); }
+  .lead { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 14px 52px; position: relative; counter-increment: s; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%;
+                      background: var(--teal); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .caution { background: var(--warn-bg); border-left: 4px solid var(--warn); border-radius: 8px; padding: 14px 16px; margin: 20px 0; }
+  .caution b { color: var(--warn); }
+  .caution details { margin-top: 8px; }
+  .caution img { width: 100%; max-width: 720px; border-radius: 6px; margin-top: 10px; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .shot { background: var(--screen); aspect-ratio: 284 / 76; display: grid; place-items: center; overflow: hidden; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot.wide { aspect-ratio: auto; }
+  .shot.wide img { height: auto; object-fit: contain; }
+  .shot span { color: #6E7A7D; font-size: 13px; }
+  .body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .body h3 { margin: 0; font-size: 17px; }
+  .body p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .row a { font-size: 14px; }
+  button.install { background: var(--teal-ink); color: #fff; border: 0; border-radius: 8px; padding: 9px 18px;
+                   font: 600 15px/1.2 inherit; cursor: pointer; }
+  button.install:hover { filter: brightness(1.1); }
+  .soon { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 7px 12px; }
+  .note { font-size: 14px; color: var(--warn); }
+  #nobrowser { display: none; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 520px) { h1 { font-size: 24px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="images/lockup-dark.svg">
+      <img src="images/lockup-light.svg" alt="Lonely Binary">
+    </picture>
+  </header>
+  <h1>Flash JogDeck from your browser</h1>
+  <p class="lead">Put any example on your ESP32-S3 board with one click. No Arduino IDE, nothing to install.
+    It works in <b>Chrome</b> or <b>Edge</b> on a computer (Windows, macOS, Linux, ChromeOS).
+    The source of every example is on <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">GitHub</a>.</p>
+
+  <p class="caution" id="nobrowser"><b>This browser cannot talk to USB ports.</b> Open this page in Chrome or Edge on a computer.</p>
+
+  <div class="caution">
+    <b>Check the ESP32-S3 board before you plug in USB.</b> Its two USB-C ports must be at the end away from the wheel,
+    next to the SPEAKER and BATTERY connectors, with every pin in its own socket hole. Plugged in wrong, it can burn.
+    <details><summary>Show me</summary>
+      <img src="images/jogdeck-assembly.gif" alt="Animation: the ESP32-S3 board the wrong way round and shifted by one pin, both crossed out, then the right way with the USB-C ports away from the wheel" loading="lazy" width="720" height="464">
+    </details>
+  </div>
+
+  <ol class="steps">
+    <li>Plug a USB-C cable into the port marked <b>UART</b> on the ESP32-S3 board.</li>
+    <li>Click <b>Install</b> under an example and pick the port in the list (USB Serial, CH340 or similar).</li>
+    <li>Wait about a minute. JogDeck restarts with the new program.</li>
+  </ol>
+  <p class="lead">Nothing in the list? Try the other port, marked <b>USB</b>: hold <b>BOOT</b>, press <b>RESET</b>, let go of
+    BOOT, then click Install again. After installing, press RESET once.</p>
+
+  <div id="groups"><p class="lead">Loading the examples…</p></div>
+
+  <footer>
+    <span id="ver"></span> · Built from the examples in the repository by GitHub Actions, the same for everyone. No Wi-Fi name or
+    password is inside: Radio asks for your Wi-Fi on its own setup page.
+    Installing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.
+  </footer>
+</main>
+<script>
+  if (!('serial' in navigator)) document.getElementById('nobrowser').style.display = 'block';
+  const el = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) k === 'class' ? e.className = v : e.setAttribute(k, v);
+    for (const k of kids) e.append(k);
+    return e;
+  };
+  fetch('firmware/index.json', {cache: 'no-cache'}).then(r => r.json()).then(data => {
+    document.getElementById('ver').textContent = 'Build ' + data.version;
+    const root = document.getElementById('groups'); root.textContent = '';
+    for (const g of data.groups) {
+      root.append(el('h2', {}, g.title));
+      const grid = el('div', {class: 'grid'});
+      for (const ex of g.examples) {
+        const wide = ex.id === 'WidgetGallery';
+        const shot = el('div', {class: 'shot' + (wide ? ' wide' : '')},
+          ex.image ? el('img', {src: ex.image, alt: ex.id + ' on the JogDeck screen', loading: 'lazy'}) : el('span', {}, 'Screenshot coming'));
+        const row = el('div', {class: 'row'});
+        if (ex.manifest) {
+          const b = el('esp-web-install-button', {manifest: ex.manifest});
+          b.append(el('button', {class: 'install', slot: 'activate'}, 'Install'));
+          b.append(el('span', {slot: 'unsupported', class: 'note'}, 'Use Chrome or Edge on a computer'));
+          b.append(el('span', {slot: 'not-allowed', class: 'note'}, 'Open this page over https'));
+          row.append(b);
+        } else {
+          row.append(el('span', {class: 'soon'}, ex.status === 'not yet in the repo' ? 'Coming soon' : 'Not available in this build'));
+        }
+        row.append(el('a', {href: 'https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/' + ex.source}, 'Source'));
+        grid.append(el('div', {class: 'card'}, shot, el('div', {class: 'body'}, el('h3', {}, ex.id), el('p', {}, ex.text), row)));
+      }
+      root.append(grid);
+    }
+  }).catch(() => { document.getElementById('groups').textContent = 'Could not load the list of examples.'; });
+</script>
+</body>
+</html>
