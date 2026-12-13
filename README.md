@@ -14,6 +14,8 @@
   One long screen. One jog switch. Your code.
 </p>
 
+<p align="center">Programs use the <b><a href="https://github.com/Lonely-Binary/LonelyBinaryJogDeck">LonelyBinaryJogDeck</a></b> library (Arduino Library Manager, and MicroPython): the screen, wheel, speaker, battery and sleep in one line each.</p>
+
 <p align="center"><a href="https://lonely-binary.github.io/ESP32-S3-JogDeck/"><b>Flash from your browser</b></a>: put any example on the board from Chrome or Edge, no Arduino IDE needed.</p>
 
 <p align="center"><img src="docs/images/jogdeck-hero.png" alt="JogDeck, the screen side, with the jog wheel at one end" width="560"></p>
