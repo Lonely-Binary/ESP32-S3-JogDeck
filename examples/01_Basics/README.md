@@ -14,6 +14,22 @@ in every folder.
 | `04_Speaker` | Speaker | up / down: pick a note. Press: play the scale |
 | `05_Battery` | Battery and charger | (just watch) |
 | `06_RgbLed` | Light on the ESP32-S3 board | up / down: colour. Press: off and on |
+| `07_Sleep` | Everything, switched off | hold: sleep. Press or up: wake |
+
+### Sleeping: what to do with each pin
+
+"Set every pin LOW" is nearly right, but not for the screen: its light is **on** when GPIO8 is LOW.
+
+| Pin | During sleep | Why |
+|---|---|---|
+| 8 screen light | HIGH | LOW would switch it on |
+| 13 screen reset, 10 screen select | HIGH | keeps the screen's chip asleep and deaf |
+| 9, 11, 12 screen | LOW | |
+| 39, 40, 41 speaker | LOW | no clock, no sound |
+| 48 RGB light | send "off", then LOW | it remembers its last colour |
+| 6, 14 battery | disconnected | the board drives these |
+| 1 UP, 2 CENTER | input | they wake the ESP32-S3 |
+| 42 DOWN | | cannot wake it: deep sleep only listens to GPIO0 - GPIO21 |
 
 ## 1. Install ESP32-S3 support in the Arduino IDE
 

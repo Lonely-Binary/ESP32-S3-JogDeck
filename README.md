@@ -44,6 +44,7 @@ The screen comes first, then the wheel, and after that every example uses both.
 | <img src="docs/images/screen-speaker.png" width="284" alt="Eight bars, one per note"> | [`04_Speaker`](examples/01_Basics/04_Speaker) | Pick a note, press to play the scale |
 | <img src="docs/images/screen-battery.png" width="284" alt="Battery level"> | [`05_Battery`](examples/01_Basics/05_Battery) | Battery voltage, level and charging |
 | <img src="docs/images/screen-rgbled.png" width="284" alt="Colour strip"> | [`06_RgbLed`](examples/01_Basics/06_RgbLed) | Change the colour of the light on the ESP32-S3 board |
+| <img src="docs/images/screen-sleep.png" width="284" alt="Sleeping in 30 s"> | [`07_Sleep`](examples/01_Basics/07_Sleep) | Put everything to sleep on battery, and wake it with the wheel |
 
 ### 2. LVGL: 27 widgets, worked with the wheel
 
@@ -86,8 +87,10 @@ JogDeck. Pins 35, 36 and 37 look free but belong to the PSRAM on an N16R8 board.
 - **Check + and − before you plug it in.** They are printed next to the connector, and batteries
   with the same plug are sold with the wires either way round. The wrong way can destroy the board.
 - The charger is set to about **500 mA**, so use a battery of **500 mAh or more**.
-- It charges while the ESP32-S3 board is plugged into USB. JogDeck has no power switch: on battery,
-  it runs until you unplug the battery.
+- It charges while the ESP32-S3 board is plugged into USB. JogDeck has no power switch, so on battery
+  your program should put it to sleep: see [`07_Sleep`](examples/01_Basics/07_Sleep). Press the wheel
+  in, or push it up, to wake it.
+- Sleep still uses a little current. **Unplug the battery if you put JogDeck away for long.**
 
 ## About ESP32-S3 Blueprints
 
