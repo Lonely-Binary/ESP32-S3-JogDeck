@@ -1,0 +1,81 @@
+{
+ "patterns": [
+  {
+   "id": "HELLO",
+   "w": 611
+  },
+  {
+   "id": "LOVE",
+   "w": 558
+  },
+  {
+   "id": "MIA",
+   "w": 370
+  },
+  {
+   "id": "BDAY",
+   "w": 619
+  },
+  {
+   "id": "HEART",
+   "w": 320
+  },
+  {
+   "id": "STAR",
+   "w": 320
+  },
+  {
+   "id": "BOLT",
+   "w": 300
+  },
+  {
+   "id": "WAVE",
+   "w": 720
+  },
+  {
+   "id": "PRISM",
+   "w": 560
+  },
+  {
+   "id": "BURST",
+   "w": 620
+  },
+  {
+   "id": "NOTES",
+   "w": 640
+  },
+  {
+   "id": "GRUB",
+   "w": 440
+  }
+ ],
+ "order": [
+  "HELLO",
+  "LOVE",
+  "MIA",
+  "BDAY",
+  "HEART",
+  "STAR",
+  "BOLT",
+  "WAVE",
+  "PRISM",
+  "BURST",
+  "NOTES",
+  "GRUB"
+ ],
+ "kind": {
+  "HELLO": "TEXT",
+  "LOVE": "TEXT",
+  "MIA": "NAME",
+  "BDAY": "TEXT",
+  "HEART": "SHAPE",
+  "STAR": "SHAPE",
+  "BOLT": "SHAPE",
+  "WAVE": "SHAPE",
+  "PRISM": "SHAPE",
+  "BURST": "SHAPE",
+  "NOTES": "SHAPE",
+  "GRUB": "PIXEL"
+ },
+ "speed": 120
+}
