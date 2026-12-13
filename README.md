@@ -24,6 +24,8 @@
 > - **Alignment:** every pin must go into its own socket hole. Make sure the board is not
 >   shifted by one pin, and that no pin is left hanging outside the socket.
 > - Only plug in USB or a battery **after** you have checked both.
+>
+> <p align="center"><img src="docs/images/jogdeck-assembly.gif" alt="Animation: the ESP32-S3 board is first shown the wrong way round (USB-C at the wheel end) and shifted by one pin, both crossed out, then the right way: USB-C away from the wheel, every pin in its own socket, pressed in, then USB plugged in" width="720"></p>
 
 <p align="center"><img src="docs/images/jogdeck-plugged-in.png" alt="The ESP32-S3 board plugged into the back of JogDeck: the USB-C ports are at the end away from the wheel" width="480"></p>
 
