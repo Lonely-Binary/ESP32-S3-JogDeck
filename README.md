@@ -54,6 +54,14 @@ widget. Each page is a short function to copy into your own project.
 
 <p align="center"><img src="docs/images/widget-gallery.png" width="868" alt="All 27 pages of the widget gallery"></p>
 
+## Case
+
+A 3D-printed case and desk stand: two shells that snap together, no screws, no supports, one plate
+on a Bambu Lab P1S in about 1 h 18 min. Files, print settings and the editable source are in
+[case/](case/README.md).
+
+<p align="center"><img src="case/images/jogdeck-case-desk.png" alt="JogDeck in the printed case, on the desk stand" width="420"></p>
+
 ## The hardware
 
 - **2.25 inch colour screen**, 284 × 76 pixels, ST7789P3, SPI
