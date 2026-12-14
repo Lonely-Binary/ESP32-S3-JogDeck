@@ -77,7 +77,7 @@ behind the ESP32-S3:
 - The battery plug is between the two boards at the USB end. Run the wire up through one of the two
   channels in the USB-end corners.
 - Check the plug polarity before you buy a battery.
-- Two springy fins in the large backs hold the ESP32-S3 down, so it doesn't rattle without a battery.
+- Two solid ribs in the large backs stop the ESP32-S3 0.3 mm above its shield can, so it doesn't rattle without a battery.
 - With a battery fitted, the battery covers the BOOT and RESET pin holes. You don't need them to flash
   over USB.
 
