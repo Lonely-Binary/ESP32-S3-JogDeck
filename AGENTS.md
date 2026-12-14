@@ -1,0 +1,344 @@
+# JogDeck: hardware guide for AI assistants
+
+This file tells an AI assistant everything it needs to write a working Arduino program for **JogDeck**
+(Lonely Binary, ESP32-S3 Blueprints No.03). Read all of it before writing code. "JogDeck in short" is the short version that people paste into a
+chat; "Details" after it says more about each part.
+
+<!-- ai-prompt:start -->
+## JogDeck in short
+
+JogDeck is a shield for an **ESP32-S3 DevKitC N16R8** board (16 MB flash, 8 MB OPI PSRAM). It has:
+
+- a **2.25 inch colour screen**, 284 x 76 pixels, landscape, RGB565 (ST7789, SPI)
+- a **spring-return 3-way jog switch**: push UP, push DOWN, press IN. It springs back to the middle.
+  It is **not a rotary encoder**: there are no steps or counts, only the three contacts.
+- a **speaker output** (NS4168 I2S amplifier; the customer plugs in a small speaker)
+- a **battery charger** with voltage measurement, and the **RGB LED** on the ESP32-S3 board
+- no power switch: on battery, programs should go to sleep when idle
+
+### Libraries (Arduino)
+
+- **Lonely Binary JogDeck** (`#include <LonelyBinaryJogDeck.h>`): every part in one line. Not in the Library
+  Manager: install it from GitHub (Code > Download ZIP of github.com/Lonely-Binary/LonelyBinaryJogDeck, then
+  Sketch > Include Library > Add .ZIP Library).
+- It needs **Lonely Binary Display** and **Lonely Binary GFX** (Library Manager, or the same ZIP way from
+  github.com/Lonely-Binary/LonelyBinaryDisplay and .../LonelyBinaryGFX).
+- Board package: **esp32 by Espressif Systems, version 3.x** (tested 3.3.12). Version 2.x does not work.
+- Only if needed: ArduinoJson (JSON from web APIs), ESP8266Audio (MP3 streams).
+
+### Board settings (Arduino IDE, Tools menu)
+
+| Setting | Value |
+|---|---|
+| Board | ESP32S3 Dev Module |
+| Flash Size | 16MB (128Mb) |
+| PSRAM | OPI PSRAM |
+| Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) |
+| USB CDC On Boot | Disabled (upload and Serial through the USB-C port marked UART) |
+| USB Mode | Hardware CDC and JTAG. Use **USB-OTG (TinyUSB)** only for USB keyboard/mouse/media keys |
+
+arduino-cli board name (FQBN):
+`esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=default,USBMode=hwcdc`
+
+### The API
+
+```cpp
+#include <LonelyBinaryJogDeck.h>
+
+void setup() {
+  Serial.begin(115200);
+  JogDeck.begin();                      // first: screen (with a PSRAM frame buffer), wheel, pins
+}
+
+void loop() {
+  JogEvent e = JogDeck.jog();           // call ONCE per loop and keep the result: each call uses the event up
+  if (e == JOG_UP)     { /* pushed up (repeats while held) */ }
+  if (e == JOG_DOWN)   { /* pushed down (repeats while held) */ }
+  if (e == JOG_CENTER) { /* pressed in and let go */ }
+  if (e == JOG_HOLD)   { /* pressed in and held 0.6 s (no JOG_CENTER follows) */ }
+
+  JogDeck.display.fillScreen(LB_BLACK);  // draw into memory...
+  JogDeck.display.setTextColor(LB_WHITE);
+  JogDeck.display.setTextSize(2);        // 8x16 font: size 2 = 16x32 pixels per letter
+  JogDeck.display.drawString("Hello", 10, 20);   // x, y = top-left of the text
+  JogDeck.display.flush();               // ...then show it. Nothing appears without flush()
+  delay(16);
+}
+```
+
+- **Screen** `JogDeck.display` (284 x 76, origin top-left): `fillScreen(c)`, `drawPixel(x,y,c)`,
+  `drawLine(x0,y0,x1,y1,c)`, `drawFastHLine(x,y,w,c)`, `drawFastVLine(x,y,h,c)`, `drawRect/fillRect(x,y,w,h,c)`,
+  `drawRoundRect/fillRoundRect(x,y,w,h,r,c)`, `drawCircle/fillCircle(x,y,r,c)`,
+  `drawTriangle/fillTriangle(x0,y0,x1,y1,x2,y2,c)`, `setTextColor(fg)` or `(fg,bg)`, `setTextSize(1..4)`,
+  `setFont(&LB_Font5x8)` or `(&LB_Font8x16)` (the default), `drawString(text,x,y)` (returns the x after the text),
+  `textWidth(text)`, `fontHeight()`, `drawRGB565(x,y,w,h,pixels)`, `width()`, `height()`, `flush()`.
+  Colours are `LB_RGB(r,g,b)` or `LB_BLACK, LB_WHITE, LB_RED, LB_GREEN, LB_BLUE, LB_YELLOW, LB_CYAN, LB_MAGENTA,
+  LB_ORANGE, LB_GRAY, LB_DARKGRAY, LB_LIGHTGRAY`. Text is ASCII only with these fonts.
+- **Fast animation**: call `JogDeck.display.setSpiHz(40000000);` **before** `JogDeck.begin()`, then write pixels
+  straight into `uint16_t *fb = JogDeck.display.framebuffer();` as `fb[y * 284 + x] = rgb565;` (plain RGB565,
+  `((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)`), and `flush()` once per frame (about 60 fps is possible).
+- **Wheel**: `JogDeck.held(JOG_UP / JOG_DOWN / JOG_CENTER)` is true while it is held there (for "hold to keep
+  doing"); it does not use up `jog()` events. `JogDeck.idle()` = milliseconds since the wheel was last touched.
+- **Speaker** (plays in the background, never blocks): `JogDeck.speaker.volume(0..100)` (starts at 30),
+  `JogDeck.speaker.tone(hz, ms)` (queued, up to 32; hz 0 = a rest, so several calls make a melody),
+  `JogDeck.speaker.playWav(array, sizeof(array))` (16-bit PCM WAV), `playing()`, `wait()`, `stop()`.
+  Never call `tone()` on every loop: only when something happens.
+- **Lights**: `JogDeck.brightness(0..100)` (screen backlight), `JogDeck.rgb(r, g, b)` (RGB LED, 0..255 each;
+  keep it low, e.g. 0..60, it is bright).
+- **Battery**: `JogDeck.batteryVolts()`, `JogDeck.batteryPercent()`, `JogDeck.charging()`. Without a battery
+  these values are meaningless.
+- **Sleep**: `JogDeck.sleep()` or `JogDeck.sleep(seconds)`: deep sleep; pressing IN or pushing UP wakes it
+  (DOWN cannot). Waking **restarts the sketch from setup()**; keep values in `RTC_DATA_ATTR` variables or
+  `Preferences`. `JogDeck.wokeBy()` says why: `WOKE_NOT`, `WOKE_UP`, `WOKE_CENTER`, `WOKE_TIMER`.
+  Typical: `if (JogDeck.idle() > 120000) JogDeck.sleep();`
+
+### Wi-Fi: always through JogDeckSettings
+
+Never put a Wi-Fi name or password (or an API key) in the code. Use the settings page that comes with the library:
+
+```cpp
+#include <LonelyBinaryJogDeck.h>
+#include <JogDeckSettings.h>
+
+JogDeckSettings settings("Weather");                        // the page title
+void setup() {
+  JogDeck.begin();
+  settings.text("city", "City", "Sydney", "Which city");    // fields: before begin()
+  settings.number("every", "Update every (minutes)", 15, 5, 120);
+  settings.begin();   // joins saved Wi-Fi (up to 10 s); if none, opens the "JogDeck-XXXX" setup network
+                      // and shows a QR code on the screen to scan with a phone
+}
+void loop() {
+  settings.loop();                                          // every loop, never blocks
+  if (settings.setupOpen() || !settings.online()) {         // waiting for Wi-Fi: show the QR code screen
+    if (settings.screenChanged()) settings.drawScreen();
+    return;
+  }
+  if (settings.changed()) { /* the page saved new values: settings.get("city"), settings.getInt("every") */ }
+}
+```
+
+Fields: `text(key,label,default,help)`, `secret(key,label,help)` (passwords, API keys),
+`number(key,label,default,min,max,help)`, `toggle(key,label,default,help)`, `choice(key,label,"A|B|C",defaultIndex,help)`,
+`list(key,label,"line1\nline2",help)`. Read with `get(key)` (String), `getInt(key)`, `getBool(key)`, `lines(key)`,
+`line(key,i)`. Keys: up to 15 letters, digits or `_`. A menu item "Settings" should call `settings.showAddress();`
+(shows the page address and QR code until the wheel moves). Programs that need no Wi-Fi do not use this at all.
+
+### Rules for the program you write
+
+1. Use the LonelyBinaryJogDeck library for every part. Never write your own screen driver, pin code, I2S setup or
+   button debouncing, and do not use Adafruit_GFX, TFT_eSPI or LovyanGFX for this screen.
+2. Give one complete sketch that compiles as it is (all `#include`s, no "..." gaps), in one `.ino` file unless
+   it is really big. Say which libraries it needs. `drawString()` and `textWidth()` take a `const char*`:
+   pass `myString.c_str()` or a `char` buffer filled with `snprintf`. Give your own enums and constants
+   distinct names (`ST_WAIT`, `RES_EARLY`): short ones like `R_OK`, `OK`, `IDLE` or `DEFAULT` already exist
+   in the ESP32 core and break the build.
+3. `loop()` must never wait: no long `delay()`, no `while` loops waiting for the wheel. Use `millis()` timers and
+   a small state machine. Call `JogDeck.jog()` exactly once per loop.
+4. Design for 284 x 76: one line of big text, or two or three lines of small text. Measure with `textWidth()`.
+5. Use all three wheel actions sensibly: UP/DOWN to change or move, press to choose or start, hold for a menu or
+   back. Say in the answer what each one does.
+6. Wi-Fi only through JogDeckSettings, never a password in the code. Save scores and settings with `Preferences`.
+7. If it runs on battery, sleep after a few idle minutes.
+8. After the code, tell the person how to flash it: the libraries, the board settings table above, plug a
+   USB-C cable into the port marked **UART**, choose the port, Upload. If the upload does not start: hold BOOT,
+   tap RESET, let go of BOOT, upload again.
+<!-- ai-prompt:end -->
+
+## Details
+
+### The board and its two USB ports
+
+The ESP32-S3 DevKitC has two USB-C ports. **UART** goes through a WCH CH34x USB-serial chip (the port shows up as
+`/dev/cu.wchusbserial*` or `/dev/cu.usbserial-*` on a Mac, `COMx` "USB-SERIAL CH340/CH343" on Windows,
+`/dev/ttyUSB*` or `/dev/ttyACM*` on Linux). **USB** is the ESP32-S3's own USB. Use **UART** for uploading and
+`Serial`, with USB CDC On Boot **Disabled**. If you use the **USB** port instead, set USB CDC On Boot
+**Enabled**, or `Serial` prints nothing.
+
+Before power is applied the board must sit the right way: its USB-C ports at the end **away from the wheel**, every
+pin in its own socket. Wrong, it can burn. Picture:
+https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/docs/hardware.md#plug-in-the-esp32-s3-board-the-right-way
+
+### Board settings, and when they change
+
+| arduino-cli option | IDE menu value | Notes |
+|---|---|---|
+| `FlashSize=16M` | 16MB (128Mb) | |
+| `PSRAM=opi` | OPI PSRAM | the frame buffer lives in PSRAM: without it nothing is drawn |
+| `PartitionScheme=app3M_fat9M_16MB` | 16M Flash (3MB APP/9.9MB FATFS) | 3 MB program, 9.9 MB files partition named `ffat` |
+| `CDCOnBoot=default` | Disabled | `cdc` (Enabled) only when using the port marked USB |
+| `USBMode=hwcdc` | Hardware CDC and JTAG | `default` = USB-OTG (TinyUSB): needed for USB HID (keyboard, mouse, consumer/media keys, `USB.h`, `USBHIDKeyboard.h`, `USBHIDConsumerControl.h`). With TinyUSB, upload through the UART port |
+
+### Pins (the library already knows them; for reference only)
+
+| Part | GPIO |
+|---|---|
+| Screen SPI | SCLK 12, MOSI 11, CS 10, DC 9, RST 13 |
+| Screen backlight | 8 (on when LOW) |
+| Jog switch | UP 1, DOWN 42, CENTER 2 (HIGH when active, pull-downs on the board) |
+| Speaker I2S | DIN 41, BCLK 40, LRCLK 39 |
+| Battery voltage | 6 (half the battery voltage) |
+| Charging | 14 (LOW while charging) |
+| RGB LED (WS2812 on the ESP32-S3 board) | 48 |
+| Free for your own parts | 4, 5, 7, 15, 16, 17, 18, 21, 38, 47 (35, 36, 37 belong to the PSRAM) |
+
+### Screen
+
+- `JogDeck.begin()` starts the screen in landscape (rotation 1: 284 wide, 76 tall). `JogDeck.begin(3)` turns the
+  picture round for holding the board the other way. `JogDeck.display` is an `LB_Display` from Lonely Binary
+  Display; all drawing goes into a full-screen frame buffer in PSRAM and appears on `flush()`, so there is no
+  flicker if you redraw everything each frame.
+- `drawString(text, x, y)`: (x, y) is the top-left corner of the text. `LB_Font8x16` (default) is 8 x 16 pixels
+  per character at size 1; `LB_Font5x8` is small. `setTextSize(n)` scales by whole numbers (size 4 = 64 px tall,
+  the most that fits). `setTextColor(fg, bg)` also fills the box behind each letter. `textWidth(text)` and
+  `fontHeight()` measure (they include the text size). Centre text with
+  `x = (284 - JogDeck.display.textWidth(t)) / 2`.
+- `setSpiHz(hz)` must come **before** `JogDeck.begin()`. The default is 8 MHz (a full frame takes about 45 ms);
+  the projects use 40 MHz (about 9 ms a frame).
+- `framebuffer()` returns `uint16_t*`, 284 x 76, row-major, `fb[y * 284 + x]`, plain RGB565 in CPU byte order. Use
+  it for sprites, scrolling and effects; call `flush()` after. Pictures are usually stored as `const uint16_t`
+  RGB565 arrays in a header, made from PNGs by a Python script (see the projects' `tools/make_assets.py`), and
+  drawn with `drawRGB565(x, y, w, h, data)` or copied into the frame buffer (skip a key colour for transparency).
+- `JogDeck.display.drawJpg(data, len, x, y)` draws a baseline JPEG from memory.
+- LVGL 9 also works: `#include <LonelyBinaryJogDeckLVGL.h>`, `JogDeckLVGL.begin()` after `JogDeck.begin()`,
+  `JogDeckLVGL.loop()` every loop (needs the Lonely Binary LVGL library). UP/DOWN move between widgets, press clicks.
+  For most programs plain drawing is simpler and faster.
+
+### Jog switch
+
+`JogDeck.jog()` never waits and returns one event per call:
+
+| Event | When |
+|---|---|
+| `JOG_UP`, `JOG_DOWN` | pushed. While held: again after 400 ms, then every 120 ms |
+| `JOG_CENTER` | pressed in and let go before 600 ms |
+| `JOG_HOLD` | pressed in for 600 ms (once; the release after it gives no `JOG_CENTER`) |
+| `JOG_NONE` | nothing new |
+
+Debounced (20 ms). After `begin()` (and after waking) the wheel is ignored until it has been let go once, so the
+press that woke the board is not taken as a command. `held(JOG_UP / JOG_DOWN / JOG_CENTER)` is the debounced
+"is it held right now", for continuous actions (reeling in, fast scrolling, charging a shot); it works alongside
+`jog()`. `idle()` is milliseconds since any contact was touched; `stayAwake()` restarts that count (e.g. while
+music plays). For a quick "press to confirm, hold for menu" use `JOG_CENTER` and `JOG_HOLD`; for a held-down
+action use `held(JOG_CENTER)`.
+
+### Speaker
+
+`JogDeck.speaker` is a queue played by a background task: `tone(hz, ms)` and `playWav(...)` return at once.
+`tone()` returns false when 32 sounds are already waiting. `playWav(LittleFS, "/a.wav")` plays a file,
+`playWav(array, bytes)` an array that must stay in memory (`const uint8_t` in flash is fine). WAVs: 16-bit PCM, mono
+or stereo, 8000 to 48000 Hz. `write(samples, count, rate)` plays raw 16-bit mono samples and waits.
+`stop()` silences at once and empties the queue; `wait()` blocks until quiet (avoid in `loop()`);
+`end()` frees the I2S pins. Volume 30 (the default) is loud enough on a small speaker; small speakers distort above 60.
+
+### Lights, battery and sleep
+
+- `brightness(percent)` dims the screen backlight; `brightness(0)` switches it off.
+- `rgb(r, g, b)` sets the WS2812 LED on GPIO48; `rgb(0, 0, 0)` is off. Low values (10 to 60) are plenty.
+- `batteryVolts()` (about 3.3 to 4.2 V on a battery), `batteryPercent()` (a rough guess), `charging()`. With USB and no
+  battery the numbers jump about.
+- `sleep(seconds = 0)` switches everything off and enters deep sleep. Wake: press IN or push UP, or the timer. The
+  sketch restarts at `setup()`; `JogDeck.wokeBy()` and `JogDeck.sleptSeconds()` tell what happened. Use
+  `RTC_DATA_ATTR int x;` for values that survive sleep, `Preferences` for values that survive power-off.
+  The board has no power switch, so a program meant for battery use should sleep after 1 to 5 idle minutes.
+
+### JogDeckSettings: Wi-Fi and the settings page
+
+`#include <JogDeckSettings.h>` (part of the JogDeck library). One `JogDeckSettings settings("Name");` per program.
+Declare fields in `setup()` before `begin()` (or `load()`), at most 16.
+
+| Field | Call |
+|---|---|
+| one line of text | `text(key, label, default, help)` |
+| password or API key (never shown again) | `secret(key, label, help)` |
+| whole number | `number(key, label, default, min, max, help)` |
+| on/off | `toggle(key, label, default, help)` |
+| one of a list | `choice(key, label, "A|B|C", defaultIndex, help)` |
+| many lines | `list(key, label, "a\nb", help)`; lines like `"BBC | http://..."` split with `line(key, i, part)` |
+| uploaded files | `files(key, label, "/folder", ".png,.wav", help)`; read with `fileCount(key)`, `file(key, i)`, `settings.files().open(path)` |
+| editable table | `rows(key, label, "symbol:upper:7|on:toggle", default, maxRows, help)`, `rowOn(key, i)` |
+
+- `begin()` loads the values and joins a saved Wi-Fi (waits up to 10 s). None saved or none reachable: it opens the
+  open setup network **JogDeck-XXXX** with a captive page; `drawScreen()` shows a QR code to join it from a phone.
+  On the home Wi-Fi the page is at `http://jogdeck.local` and at the IP address (`settings.address()`).
+- `load()` instead of `begin()`: values only, no Wi-Fi (for offline programs); `openSetup()` later opens the page.
+- `loop()` every loop. `changed()` is true once after the page saved; or `onChange(fn)`.
+- `online()`, `setupOpen()`, `wifiName()`, `address()`, `apName()`, `end()` (Wi-Fi off), `forgetWifi()`.
+- `showAddress()`: a whole "Settings" menu item in one call (shows the address and QR code until the wheel moves).
+- `screenChanged()` / `drawScreen()`: the ready-made setup screen; or `drawQr(x, y)` and `message(1..3)` to draw
+  your own.
+- Holding the wheel IN while JogDeck starts also opens setup. Up to 5 Wi-Fi networks are kept and shared by all
+  programs, so the customer types the Wi-Fi only once.
+- Build flags `-DWIFI_SSID=\"name\" -DWIFI_PASSWORD=\"pass\"` add a network for testing; never write them into
+  the sketch.
+- For the time: after `online()`, `configTzTime("AEST-10AEDT,M10.1.0,M4.1.0/3", "pool.ntp.org");` then
+  `getLocalTime(&tm)`. For HTTPS APIs: `NetworkClientSecure` with `setInsecure()` and `HTTPClient`, parse with
+  ArduinoJson 7 (`JsonDocument doc; deserializeJson(doc, http.getStream());`). Do network calls at most every
+  few minutes, and not while an animation must stay smooth.
+
+### Files
+
+The files partition is labelled `ffat`. JogDeckSettings formats it as LittleFS the first time a `files()` field is
+used, so use LittleFS on it too: `LittleFS.begin(true, "/littlefs", 10, "ffat")`. Do not also use FFat.
+
+### Flashing
+
+- **Arduino IDE 2**: install the libraries and the esp32 package, choose the board settings above, plug a USB-C
+  cable into the port marked **UART**, pick the port (Tools > Port), click Upload.
+- **arduino-cli**:
+  `arduino-cli compile --upload -p <port> -b esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=default,USBMode=hwcdc <sketch folder>`
+- **Upload does not start**: hold BOOT, tap RESET, let go of BOOT, upload again, then press RESET once.
+- **Screen stays dark**: the ESP32-S3 board is the wrong way round or shifted by one pin; or PSRAM is not set to OPI.
+- **Serial Monitor empty**: 115200 baud, and USB CDC On Boot must match the port (Disabled for UART).
+- **No sound**: a speaker must be plugged into the SPEAKER connector.
+- No-install path for the ready-made projects: https://lonely-binary.github.io/ESP32-S3-JogDeck/ (Chrome or Edge).
+
+### Installing everything from zero
+
+When the person has never used Arduino, walk them through it one step at a time and wait for them to confirm each:
+
+1. Arduino IDE 2 from https://www.arduino.cc/en/software (Windows installer, macOS .dmg, Linux AppImage; on Linux add
+   the user to the `dialout` group, or `uucp` on Arch, then log out and in).
+2. Boards Manager: search `esp32`, install **esp32 by Espressif Systems** 3.x (3.3.12 is tested). It is large.
+3. Libraries: Library Manager **Lonely Binary Display** (accept **Lonely Binary GFX** with it). Then the JogDeck
+   library: on github.com/Lonely-Binary/LonelyBinaryJogDeck click Code > Download ZIP, and in the IDE
+   Sketch > Include Library > Add .ZIP Library. If a project needs them: **ArduinoJson**, **ESP8266Audio**.
+4. USB driver for the UART port (WCH CH34x): Windows usually installs it by itself; if no COM port appears,
+   install WCH's CH343 / CH341 driver from wch-ic.com. macOS 11+ and Linux have it built in (on a Mac the port is
+   `/dev/cu.usbserial-*` or, with WCH's own driver, `/dev/cu.wchusbserial*`). Use a data cable, not a charge-only one.
+5. Check the ESP32-S3 board sits right (USB-C ports away from the wheel, no pin shifted), then plug the cable into
+   the port marked UART.
+6. Tools: the board settings above, and the new port.
+7. First upload: File > Examples > Lonely Binary JogDeck > 01_Hello. Upload, and the screen shows it.
+
+### Worked examples
+
+Complete programs in https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/examples :
+
+| Example | Shows how to |
+|---|---|
+| `01_Basics/*` | each part on its own, without the library |
+| `02_LVGL/WidgetGallery` | LVGL widgets driven by the wheel |
+| `03_Projects/Timer` | the smallest project: one file, `jog()` state machine, `tone()` alarm, RGB LED |
+| `03_Projects/Fishing` | a game: frame buffer sprites at 60 fps, `held()` for reeling, `Preferences` scores |
+| `03_Projects/Blocks` | a falling-block game turned sideways, menus, sound effects |
+| `03_Projects/LuckyReels` | a slot machine: reel animation, synthesized sound, saved stars |
+| `03_Projects/Oracle` | three modes in one program, card art from PNGs |
+| `03_Projects/FlipClock` | NTP time and time zones, JogDeckSettings, flap animation |
+| `03_Projects/Focus` | a pomodoro timer, settings page, sleep between sessions |
+| `03_Projects/Weather` | HTTPS + ArduinoJson (Open-Meteo), settings for cities |
+| `03_Projects/Ticker` | prices from web APIs, `rows()` settings, several Wi-Fi networks |
+| `03_Projects/Radio` | MP3 streams with ESP8266Audio through the speaker |
+| `03_Projects/LightPainter` | uploaded pictures (`files()`), LittleFS, JPEG/PNG decoding |
+| `03_Projects/Control` | USB HID (TinyUSB, `USBMode=default`) and Bluetooth HID |
+
+Each project folder has a README with its controls and a "Change it with AI" prompt that says which file holds what.
+
+### Example requests
+
+- **Start from zero**: I have never used Arduino. Help me set up my computer for JogDeck, one step at a time: ask me which operating system I use (Windows, macOS or Linux), then walk me through installing Arduino IDE 2, the esp32 board package, the libraries and the USB driver, plugging in the board safely, choosing the board settings and the port, and uploading a first example. After each step, wait until I tell you it worked before you give me the next one.
+- **Snake**: Make a snake game. UP turns the snake left, DOWN turns it right, press to pause, hold to restart. Beep when it eats, play a short tune at game over, and keep the best score after power-off.
+- **Dice**: Make a dice roller. Press to roll two dice with a short rattling sound and a tumbling animation. UP and DOWN choose 1 to 4 dice. Sleep after 2 minutes without use.
+- **My city's temperature**: Show the temperature and the weather in my city in big numbers, updated every 15 minutes from Open-Meteo. Let me type the city and my Wi-Fi on the phone settings page, not in the code.
+- **Countdown timer**: Make a countdown timer. UP and DOWN set the minutes, press to start or pause, hold to reset. When it ends, beep and flash the RGB light red until I press.
+- **Reaction game**: Make a reaction-time game. After a random wait the screen turns green; press as fast as you can. Show the time in milliseconds and the best of the day, and flash the LED red if I press too early.

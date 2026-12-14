@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'examples/**'
+      - 'AGENTS.md'
       - 'docs/flash/**'
       - 'docs/images/**'
       - 'tools/flash/**'
