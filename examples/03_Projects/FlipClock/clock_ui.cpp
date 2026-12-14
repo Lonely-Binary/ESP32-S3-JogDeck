@@ -2,6 +2,7 @@
 #include "clock_ui.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "assets.h"
@@ -401,4 +402,156 @@ bool FlipUi::render(uint16_t *fb, uint32_t now) {
   }
   drawInfo(fb, now);
   return busy(now);
+}
+
+// ── The settings menu ───────────────────────────────────────────────────────
+struct Font { int h; const SmallGlyph *g; const uint8_t *data; };
+static const Font F_SMALL = {SMALL_H, SMALL_GLYPHS, SMALL_DATA};
+static const Font F_MED = {MED_H, MED_GLYPHS, MED_DATA};
+
+static int fontWidth(const Font &f, const char *s, int n = -1) {
+  int pen = 0;
+  for (int i = 0; s[i] && (n < 0 || i < n); i++) {
+    int ch = (uint8_t)s[i];
+    if (ch < 32 || ch > 126) ch = '?';
+    pen += f.g[ch - 32].adv16;
+  }
+  return (pen + 8) >> 4;
+}
+int uiMedWidth(const char *s) { return fontWidth(F_MED, s); }
+
+// Text in font f; characters hlStart..hlStart+hlLen-1 in hlColor
+static void fontText(uint16_t *fb, const Font &f, int x, int y, const char *s, uint16_t color, uint8_t alpha,
+                     int hlStart = -1, int hlLen = 0, uint16_t hlColor = 0) {
+  int pen = 0;
+  for (int n = 0; s[n]; n++) {
+    int ch = (uint8_t)s[n];
+    if (ch < 32 || ch > 126) ch = '?';
+    const SmallGlyph &g = f.g[ch - 32];
+    uint16_t col = (n >= hlStart && n < hlStart + hlLen) ? hlColor : color;
+    int gx = x + ((pen + 8) >> 4) + g.x0;
+    for (int r = 0; r < f.h; r++) {
+      int sy = y + r;
+      if (sy < 0 || sy >= UI_H) continue;
+      for (int c = 0; c < g.w; c++) {
+        int sx = gx + c;
+        if (sx < 0 || sx >= UI_W) continue;
+        int a = f.data[g.off + r * g.w + c] * alpha / 255;
+        if (a) fb[sy * UI_W + sx] = mix(fb[sy * UI_W + sx], col, a + 1);
+      }
+    }
+    pen += g.adv16;
+  }
+}
+
+static void roundRect(uint16_t *fb, int x0, int y0, int x1, int y1, int r, uint16_t col) {
+  for (int y = y0; y < y1; y++) {
+    if (y < 0 || y >= UI_H) continue;
+    for (int x = x0; x < x1; x++) {
+      if (x < 0 || x >= UI_W) continue;
+      int dx = x < x0 + r ? x0 + r - x : x >= x1 - r ? x - (x1 - r - 1) : 0;
+      int dy = y < y0 + r ? y0 + r - y : y >= y1 - r ? y - (y1 - r - 1) : 0;
+      float d = sqrtf((float)(dx * dx + dy * dy)) - r + 0.5f;
+      if (dx && dy && d >= 1) continue;
+      int a = (dx && dy && d > 0) ? (int)((1 - d) * 256) : 256;
+      fb[y * UI_W + x] = mix(fb[y * UI_W + x], col, a);
+    }
+  }
+}
+
+void uiMenu(uint16_t *fb, const MenuView &v) {
+  static const uint16_t BAR = rgb565(30, 34, 40), WHITE = rgb565(240, 240, 236), DARK = rgb565(10, 12, 14);
+  for (int i = 0; i < UI_W * UI_H; i++) fb[i] = C_BG;
+  const int CY = 46, PITCH = 22, L = 12, R = UI_W - 12;
+  roundRect(fb, 4, CY - 12, UI_W - 4, CY + 12, 5, BAR);
+  for (int i = 0; i < v.count; i++) {
+    float d = i - v.pos;
+    if (d < -2 || d > 2) continue;
+    const MenuRow &row = v.rows[i];
+    bool cur = i == v.sel && fabsf(d) < 0.5f;
+    const Font &f = cur ? F_MED : F_SMALL;
+    int y = (int)lroundf(CY + d * PITCH) - f.h / 2 - (cur ? 1 : 0);
+    if (y < 15 && !cur) continue;                             // keep clear of the top line
+    float fade = 1 - fminf(1, fabsf(d)) * 0.55f;
+    if (v.editing && !cur) fade *= 0.4f;
+    uint8_t a = (uint8_t)(255 * fade);
+    fontText(fb, f, L, y, row.label, cur ? WHITE : C_TEXT, a);
+    int vx = R - fontWidth(f, row.value) - (row.more ? fontWidth(f, " >") : 0);
+    if (cur && row.editStart >= 0) {
+      int bx = vx + fontWidth(f, row.value, row.editStart) - 2;
+      int bw = fontWidth(f, row.value + row.editStart, row.editLen) + 4;
+      roundRect(fb, bx, CY - 10, bx + bw, CY + 10, 4, C_ACCENT);
+    }
+    fontText(fb, f, vx, y, row.value, cur ? C_ACCENT : C_DIM, a, cur ? row.editStart : -1, row.editLen, DARK);
+    if (row.more) fontText(fb, f, R - fontWidth(f, " >"), y, " >", C_DIM, a);
+  }
+  // top line: where we are, or how to change the value
+  if (v.editing && v.hint) fontText(fb, F_SMALL, L, 2, v.hint, C_ACCENT, 255);
+  else {
+    fontText(fb, F_SMALL, L, 2, v.title, C_ACCENT, 255);
+    char n[12];
+    snprintf(n, sizeof n, "%d / %d", v.sel + 1, v.count);
+    fontText(fb, F_SMALL, R - fontWidth(F_SMALL, n), 2, n, C_DIM, 255);
+  }
+}
+
+// ── Starting up ─────────────────────────────────────────────────────────────
+void uiStart(uint16_t *fb, const StartView &v) {
+  static const uint16_t WHITE = rgb565(240, 240, 236), GREY = rgb565(70, 74, 80), WARN = rgb565(236, 150, 60),
+                        TRACK = rgb565(34, 38, 44);
+  for (int i = 0; i < UI_W * UI_H; i++) fb[i] = C_BG;
+  // the steps along the top: a dot each, joined by a line
+  static const char *const NAMES[3] = {"WI-FI", "TIME", "CLOCK"};
+  const int xs[3] = {12, 104, 190}, y = 9;
+  for (int i = 0; i < 3; i++) {
+    bool done = i < v.step, curStep = i == v.step;
+    uint16_t col = done ? C_ACCENT : curStep ? (v.failed ? WARN : WHITE) : GREY;
+    // the dot: filled when done, a pulsing ring while it is the current step
+    float r = 4;
+    if (curStep && !v.failed) r = 3.5f + 1.2f * (0.5f + 0.5f * sinf(v.now * 0.008f));
+    for (int dy = -6; dy <= 6; dy++)
+      for (int dx = -6; dx <= 6; dx++) {
+        float d = sqrtf((float)(dx * dx + dy * dy));
+        float a = clampf(r + 0.5f - d, 0, 1);
+        if (curStep && !v.failed) a *= clampf(d - (r - 2.2f) + 0.5f, 0, 1);    // ring
+        int px = xs[i] + 4 + dx, py = y + 6 + dy;
+        if (a > 0 && px >= 0 && px < UI_W && py >= 0 && py < UI_H) fb[py * UI_W + px] = mix(fb[py * UI_W + px], col, (int)(a * 256));
+      }
+    fontText(fb, F_SMALL, xs[i] + 13, y, NAMES[i], col, 255);
+    if (i < 2) {
+      int x0 = xs[i] + 15 + fontWidth(F_SMALL, NAMES[i]), x1 = xs[i + 1] - 4;
+      for (int x = x0; x < x1; x++) fb[(y + 6) * UI_W + x] = done ? C_ACCENT : GREY;
+    }
+  }
+  // the message
+  fontText(fb, F_MED, 12, 26, v.main ? v.main : "", v.failed ? WARN : WHITE, 255);
+  int w = v.detail ? fontWidth(F_SMALL, v.detail) : 0;
+  // a short detail sits right of the message while the bar runs; otherwise on its own line
+  if (v.detail && v.progress >= 0) fontText(fb, F_SMALL, UI_W - 12 - w, 30, v.detail, C_DIM, 255);
+  else if (v.detail) fontText(fb, F_SMALL, 12, 45, v.detail, C_TEXT, 255);
+  // progress
+  if (v.progress >= 0) {
+    for (int x = 12; x < UI_W - 12; x++) fb[48 * UI_W + x] = TRACK, fb[49 * UI_W + x] = TRACK;
+    int x1 = 12 + (int)((UI_W - 24) * clampf(v.progress, 0, 1));
+    for (int x = 12; x < x1; x++) fb[48 * UI_W + x] = C_ACCENT, fb[49 * UI_W + x] = C_ACCENT;
+  }
+  // the wheel
+  // the wheel: key names (all capitals) in teal, what they do in white
+  if (v.keys) {
+    int x = 12;
+    const char *p = v.keys;
+    char word[24];
+    while (*p) {
+      int n = 0;
+      while (p[n] && p[n] != ' ' && n < 23) n++;
+      memcpy(word, p, n); word[n] = 0;
+      bool key = !strcmp(word, "PRESS") || !strcmp(word, "HOLD") || !strcmp(word, "UP") || !strcmp(word, "DOWN");
+      fontText(fb, F_SMALL, x, 60, word, key ? C_ACCENT : (v.failed ? WHITE : C_TEXT), 255);
+      x += fontWidth(F_SMALL, word);
+      p += n;
+      int sp = 0;
+      while (*p == ' ') { sp++; p++; }
+      x += sp == 0 ? 0 : sp == 1 ? 4 : 13;              // "KEY action", then a wider gap
+    }
+  }
 }

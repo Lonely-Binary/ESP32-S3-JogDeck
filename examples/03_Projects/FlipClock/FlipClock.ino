@@ -6,11 +6,12 @@
 //
 // Wheel:  UP / DOWN    the next or previous city (the cards riffle to its time)
 //         press        seconds on / off
-//         hold         the settings page: its QR code and address. Press to go back.
+//         hold         the settings menu (see menu.ino): alarm, cities, date and
+//                      time, 12 / 24 hour, seconds, brightness, night dimming,
+//                      and the phone page's QR code
 //         while the alarm rings: press to stop it, UP / DOWN to snooze 9 minutes
-// Settings (phone or computer, http://jogdeck.local): the cities (or your own
-// UTC offset), 12 / 24 hour, seconds, time from the internet or set by hand
-// (date and time), an alarm, brightness and night dimming. The flips are silent.
+// The same settings are on the phone page too (http://jogdeck.local).
+// The flips can make a sound (four to pick from, off at first), at their own volume.
 // Hold the wheel IN while JogDeck starts to open the setup Wi-Fi (JogDeck-XXXX).
 //
 // Board: ESP32-S3 DevKitC N16R8. Tools: Flash Size 16MB, PSRAM OPI PSRAM,
@@ -22,6 +23,7 @@
 #include <sys/time.h>
 #include <esp_heap_caps.h>
 #include <esp_sntp.h>
+#include <WiFi.h>
 
 #include "clock_ui.h"
 #include "zones.h"
@@ -32,17 +34,22 @@ static uint16_t *fb;
 
 // ── Settings ────────────────────────────────────────────────────────────────
 #define MAX_CITIES 12
+#define SOUND_COUNT 4                        // flip sounds: Soft, Paper, Tick, Wood (0 = off)
 struct Config {
   int  cities = 0;
-  char name[MAX_CITIES][20];
+  char name[MAX_CITIES][20];           // as shown: upper case
+  char label[MAX_CITIES][20];          // as typed
   char tz[MAX_CITIES][48];
+  int  zone[MAX_CITIES];               // in ZONES, or -1: the rule in rule[]
+  char rule[MAX_CITIES][48];
   bool h12 = false, seconds = true;
   int  bright = 80;
   bool night = true;
-  int  nightFrom = 22, nightTo = 7, nightBright = 15;
+  int  nightFrom = 22 * 60, nightTo = 7 * 60, nightBright = 15;   // minutes of the day
   bool manual = false;                  // time set by hand, not from the internet
   bool alarm = false;
   int  alarmH = 7, alarmM = 0, alarmDays = 0, alarmVolume = 70;
+  int  flipSound = 0, flipVolume = 20;  // 0 = no sound
 } cfg;
 
 enum AlarmDays { AD_EVERY, AD_WEEKDAYS, AD_WEEKENDS, AD_ONCE };
@@ -52,31 +59,34 @@ static bool curDirty = false;
 static uint32_t curChangedAt = 0;
 
 static void declareSettings() {
-  settings.list("cities", "Cities", "Sydney\nLondon\nNew York\nTokyo",
-                "One per line; UP and DOWN on the wheel go through them. Known: Sydney, Melbourne, Canberra, "
-                "Hobart, Brisbane, Adelaide, Darwin, Perth, Auckland, Tokyo, Seoul, Beijing, Shanghai, Hong Kong, "
-                "Taipei, Singapore, Kuala Lumpur, Manila, Bangkok, Jakarta, Ho Chi Minh, Delhi, Mumbai, Dubai, "
-                "Moscow, Istanbul, Cairo, Johannesburg, Athens, Berlin, Paris, Rome, Madrid, Amsterdam, Stockholm, "
-                "London, Dublin, Lisbon, Reykjavik, UTC, Sao Paulo, Buenos Aires, New York, Toronto, Chicago, "
-                "Mexico City, Denver, Phoenix, Los Angeles, San Francisco, Vancouver, Anchorage, Honolulu. "
-                "Your own time zone: Name | UTC offset, e.g. Home | +10 or Kathmandu | +5:45 "
-                "(no summer time), or Name | POSIX rule, e.g. Home | AEST-10AEDT,M10.1.0,M4.1.0/3");
+  // the time-zone list for the page: "UTC+10 Sydney, Melbourne, Canberra, Hobart (summer time)|..."
+  static char zoneOptions[ZONE_COUNT * 72];
+  int n = 0;
+  for (int z = 0; z < ZONE_COUNT; z++) {
+    char off[12];
+    zoneOffset(z, off, sizeof off);
+    n += snprintf(zoneOptions + n, sizeof zoneOptions - n, "%s%s %s%s", z ? "|" : "", off, ZONES[z].places,
+                  zoneSummer(z) ? " (summer time)" : "");
+  }
+  settings.picks("cities", "Cities", zoneOptions, "Sydney | 0\nLondon | 21\nNew York | 25\nTokyo | 6", MAX_CITIES,
+                 "UP and DOWN on the wheel go through them. Give one your own name if you like, e.g. Mum.");
   settings.choice("clock", "Clock", "24 hour (15:00)|12 hour (3:00 PM)", 0);
   settings.toggle("seconds", "Show seconds", true, "Six cards with seconds, or four bigger ones. Pressing the wheel switches too.");
   settings.choice("source", "Time", "From the internet|Set by hand", 0,
-                  "Set by hand: the clock keeps the time you type below and never asks the internet.");
-  settings.text("settime", "Set the date and time", "",
-                "YYYY-MM-DD HH:MM, e.g. 2026-12-13 14:05, in the time of the city on screen. "
-                "Used once when you save (Time: Set by hand), then this box empties itself.");
+                  "Set by hand: the clock keeps the time you give it and never asks the internet.");
+  settings.dateTime("settime", "Set the date and time",
+                    "Saving a date or time here sets Time to \"Set by hand\".");
   settings.toggle("alarm", "Alarm", false, "Rings in the first city's time. Press the wheel to stop, UP or DOWN to snooze 9 minutes.");
-  settings.text("alarmat", "Alarm time", "07:00", "HH:MM, 24 hour, e.g. 06:30 or 18:45");
+  settings.time("alarmat", "Alarm time", "07:00");
   settings.choice("alarmdays", "Alarm days", "Every day|Monday to Friday|Saturday and Sunday|Once (then off)", 0);
   settings.number("alarmvol", "Alarm volume (%)", 70, 1, 100);
   settings.number("bright", "Brightness (%)", 80, 5, 100);
   settings.toggle("night", "Dim at night", true, "Night hours are in the first city's time.");
-  settings.number("nfrom", "Night starts at (hour, 0-23)", 22, 0, 23);
-  settings.number("nto", "Night ends at (hour, 0-23)", 7, 0, 23);
+  settings.time("nfrom", "Night starts at", "22:00");
+  settings.time("nto", "Night ends at", "07:00");
   settings.number("nbright", "Night brightness (%)", 15, 1, 100);
+  settings.choice("flipsound", "Flip sound", "Off|Soft|Paper|Tick|Wood", 0, "A sound each time a card lands.");
+  settings.number("flipvol", "Flip sound volume (%)", 20, 5, 100);
 }
 
 static void copyUpper(char *dst, const String &src, size_t n) {
@@ -104,6 +114,44 @@ static bool offsetRule(String r, char *out, size_t n) {
   return true;
 }
 
+// A zone by its name or one of its places ("Melbourne" -> Sydney's zone), or -1
+static int findZone(const String &want) {
+  for (int z = 0; z < ZONE_COUNT; z++) {
+    if (want.equalsIgnoreCase(ZONES[z].name)) return z;
+    String places = ZONES[z].places;
+    int from = 0;
+    while (from < (int)places.length()) {
+      int comma = places.indexOf(',', from);
+      if (comma < 0) comma = places.length();
+      String p = places.substring(from, comma);
+      p.trim();
+      if (want.equalsIgnoreCase(p)) return z;
+      from = comma + 1;
+    }
+  }
+  return -1;
+}
+
+// Write the cities back as "Name | zone" lines (from the menu)
+static void saveCities() {
+  String all;
+  for (int i = 0; i < cfg.cities; i++) {
+    if (i) all += "\n";
+    all += cfg.label[i];
+    all += " | ";
+    if (cfg.zone[i] >= 0) all += String(cfg.zone[i]); else all += cfg.rule[i];
+  }
+  settings.set("cities", all);
+}
+
+// "22:30" (or an old "22") -> minutes of the day
+static int minutesOf(const String &v, int fallback) {
+  int colon = v.indexOf(':');
+  int h = v.toInt(), m = colon < 0 ? 0 : v.substring(colon + 1).toInt();
+  if (!v.length() || h < 0 || h > 23 || m < 0 || m > 59) return fallback;
+  return h * 60 + m;
+}
+
 static void readSettings() {
   cfg.cities = 0;
   int lines = settings.lines("cities");
@@ -112,30 +160,46 @@ static void readSettings() {
     String rule = settings.line("cities", i, 1);
     name.trim(); rule.trim();
     if (!name.length()) continue;
-    const char *tz = nullptr;
+    int c = cfg.cities;
+    // what it keeps time with: a zone number, a city's name, a UTC offset, or a POSIX rule
+    int z = -1;
     char made[24];
-    if (rule.length()) tz = offsetRule(rule, made, sizeof made) ? made : rule.c_str();
-    else
-      for (int z = 0; z < ZONE_COUNT; z++)
-        if (name.equalsIgnoreCase(ZONES[z].name)) { tz = ZONES[z].tz; break; }
+    const char *tz = nullptr;
+    bool digits = rule.length() > 0;
+    for (unsigned k = 0; k < rule.length(); k++) if (!isdigit((unsigned char)rule[k])) digits = false;
+    if (digits) z = rule.toInt();
+    else z = findZone(rule.length() ? rule : name);
+    if (z >= ZONE_COUNT) z = -1;
+    if (z >= 0) tz = ZONES[z].tz;
+    else if (rule.length()) tz = offsetRule(rule, made, sizeof made) ? made : rule.c_str();
     if (!tz) { Serial.printf("unknown city: %s\n", name.c_str()); continue; }
-    copyUpper(cfg.name[cfg.cities], name, sizeof cfg.name[0]);
-    strncpy(cfg.tz[cfg.cities], tz, sizeof cfg.tz[0] - 1);
-    cfg.tz[cfg.cities][sizeof cfg.tz[0] - 1] = 0;
+    cfg.zone[c] = z;
+    strncpy(cfg.rule[c], z >= 0 ? "" : rule.c_str(), sizeof cfg.rule[0] - 1);
+    cfg.rule[c][sizeof cfg.rule[0] - 1] = 0;
+    strncpy(cfg.label[c], name.c_str(), sizeof cfg.label[0] - 1);
+    cfg.label[c][sizeof cfg.label[0] - 1] = 0;
+    copyUpper(cfg.name[c], name, sizeof cfg.name[0]);
+    strncpy(cfg.tz[c], tz, sizeof cfg.tz[0] - 1);
+    cfg.tz[c][sizeof cfg.tz[0] - 1] = 0;
     cfg.cities++;
   }
-  if (!cfg.cities) { strcpy(cfg.name[0], "UTC"); strcpy(cfg.tz[0], "UTC0"); cfg.cities = 1; }
+  if (!cfg.cities) {
+    strcpy(cfg.name[0], "UTC"); strcpy(cfg.label[0], "UTC"); strcpy(cfg.tz[0], "UTC0");
+    cfg.zone[0] = 22; cfg.rule[0][0] = 0; cfg.cities = 1;
+  }
   cfg.h12 = settings.getInt("clock") == 1;
   cfg.seconds = settings.getBool("seconds");
   cfg.bright = settings.getInt("bright");
   cfg.night = settings.getBool("night");
-  cfg.nightFrom = settings.getInt("nfrom");
-  cfg.nightTo = settings.getInt("nto");
+  cfg.nightFrom = minutesOf(settings.get("nfrom"), 22 * 60);
+  cfg.nightTo = minutesOf(settings.get("nto"), 7 * 60);
   cfg.nightBright = settings.getInt("nbright");
   cfg.manual = settings.getInt("source") == 1;
   cfg.alarm = settings.getBool("alarm");
   cfg.alarmDays = settings.getInt("alarmdays");
   cfg.alarmVolume = settings.getInt("alarmvol");
+  cfg.flipSound = constrain((int)settings.getInt("flipsound"), 0, SOUND_COUNT);
+  cfg.flipVolume = settings.getInt("flipvol");
   String at = settings.get("alarmat");
   int colon = at.indexOf(':');
   int ah = at.toInt(), am = colon < 0 ? 0 : at.substring(colon + 1).toInt();
@@ -143,6 +207,60 @@ static void readSettings() {
   cur = settings.get("cur").toInt();
   if (cur < 0 || cur >= cfg.cities) cur = 0;
   JogDeck.speaker.volume(cfg.alarmVolume);
+}
+
+// ── Flip sounds: made at start-up, played from RAM (playWav does not wait) ──
+#define SND_RATE 16000
+#define SND_N 560                            // 35 ms
+static uint8_t soundWav[SOUND_COUNT][44 + SND_N * 2];
+static const char *const SOUND_NAME[SOUND_COUNT + 1] = {"OFF", "SOFT", "PAPER", "TICK", "WOOD"};
+
+static void put32(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
+static void put16(uint8_t *p, uint16_t v) { p[0] = v; p[1] = v >> 8; }
+
+static void makeSounds() {
+  for (int k = 0; k < SOUND_COUNT; k++) {
+    uint8_t *h = soundWav[k];
+    memcpy(h, "RIFF", 4); put32(h + 4, 36 + SND_N * 2); memcpy(h + 8, "WAVEfmt ", 8);
+    put32(h + 16, 16); put16(h + 20, 1); put16(h + 22, 1); put32(h + 24, SND_RATE);
+    put32(h + 28, SND_RATE * 2); put16(h + 32, 2); put16(h + 34, 16);
+    memcpy(h + 36, "data", 4); put32(h + 40, SND_N * 2);
+    uint32_t seed = 12345 + k;
+    float lp = 0, lp2 = 0;
+    for (int i = 0; i < SND_N; i++) {
+      float t = (float)i / SND_RATE;
+      seed = seed * 1664525 + 1013904223;
+      float noise = ((int32_t)seed >> 8) / 8388608.0f;
+      lp += 0.30f * (noise - lp);
+      lp2 += 0.10f * (lp - lp2);
+      float v = 0;
+      switch (k) {
+        case 0:   // soft: a muffled tap
+          v = lp2 * expf(-t / 0.004f) * 2.2f + sinf(2 * PI * 420 * t) * expf(-t / 0.006f) * 0.35f;
+          break;
+        case 1:   // paper: the snap of a card
+          v = lp * expf(-t / 0.0018f) * 0.9f + sinf(2 * PI * 1350 * t) * expf(-t / 0.0045f) * 0.45f
+            + sinf(2 * PI * 210 * t) * expf(-t / 0.007f) * 0.35f;
+          break;
+        case 2:   // tick: a small clock tick
+          v = sinf(2 * PI * 3200 * t) * expf(-t / 0.0012f) * 0.6f + noise * expf(-t / 0.0006f) * 0.3f;
+          break;
+        case 3:   // wood: a hollow knock
+          v = (sinf(2 * PI * 620 * t) * 0.6f + sinf(2 * PI * 1580 * t) * 0.25f) * expf(-t / 0.008f)
+            + lp * expf(-t / 0.0015f) * 0.3f;
+          break;
+      }
+      int s = (int)(v * 24000);
+      put16(h + 44 + i * 2, (uint16_t)(int16_t)constrain(s, -32767, 32767));
+    }
+  }
+}
+
+// sound 1..SOUND_COUNT at volume (%), now
+static void playFlipSound(int sound, int volume) {
+  if (sound < 1 || sound > SOUND_COUNT) return;
+  JogDeck.speaker.volume(volume);
+  JogDeck.speaker.playWav(soundWav[sound - 1], sizeof soundWav[0]);
 }
 
 // ── Time ────────────────────────────────────────────────────────────────────
@@ -167,7 +285,7 @@ static void offsetText(const struct tm &tm, char *out, size_t n) {
 }
 
 // ── Screen state ────────────────────────────────────────────────────────────
-enum Mode { M_CLOCK, M_SETTINGS };
+enum Mode { M_START, M_CLOCK, M_SETTINGS, M_MENU };
 static Mode mode = M_CLOCK;
 static bool autoLeave = false;              // settings screen opened by itself
 static bool wifiStarted = false, ntpStarted = false;
@@ -179,7 +297,7 @@ static int  brightNow = -1;
 static void applyBrightness(const struct tm *home) {
   int b = cfg.bright;
   if (cfg.night && home) {
-    int h = home->tm_hour;
+    int h = home->tm_hour * 60 + home->tm_min;
     bool night = cfg.nightFrom == cfg.nightTo ? false
                : cfg.nightFrom < cfg.nightTo ? (h >= cfg.nightFrom && h < cfg.nightTo)
                                              : (h >= cfg.nightFrom || h < cfg.nightTo);
@@ -198,27 +316,17 @@ static void startNtp() {
   ntpStarted = true;
 }
 
-// The "Set the date and time" box: "2026-12-13 14:05" (seconds optional) in the city on screen
+// The page's date and time pickers: UTC seconds, used once
 static void applyTypedTime() {
-  String v = settings.get("settime");
-  v.trim();
-  if (!v.length()) return;
+  long t = settings.get("settime").toInt();
+  if (!t) return;
   settings.set("settime", "");
-  if (!cfg.manual) { Serial.println("settime ignored: Time is From the internet"); return; }
-  struct tm tm = {};
-  int Y, M, D, h, m, sec = 0;
-  int got = sscanf(v.c_str(), "%d-%d-%d %d:%d:%d", &Y, &M, &D, &h, &m, &sec);
-  if (got < 5 || Y < 2024 || M < 1 || M > 12 || D < 1 || D > 31 || h > 23 || m > 59) {
-    Serial.printf("settime: can't read \"%s\"\n", v.c_str());
-    return;
-  }
-  tm.tm_year = Y - 1900; tm.tm_mon = M - 1; tm.tm_mday = D;
-  tm.tm_hour = h; tm.tm_min = m; tm.tm_sec = sec; tm.tm_isdst = -1;
-  setenv("TZ", cfg.tz[cur], 1);
-  tzset();
-  struct timeval tv = {mktime(&tm), 0};
+  if (t < 1700000000) return;
+  if (!cfg.manual) { cfg.manual = true; settings.set("source", 1L); startNtp(); }   // stops the internet time
+  struct timeval tv = {(time_t)t, 0};
   settimeofday(&tv, nullptr);
-  Serial.printf("clock set by hand: %s (%s)\n", v.c_str(), cfg.name[cur]);
+  lastSec = -1;
+  Serial.printf("clock set from the page: %ld\n", t);
 }
 
 // ── Alarm ───────────────────────────────────────────────────────────────────
@@ -391,11 +499,127 @@ static void enterSettings() {
   settings.drawScreen();
 }
 
+// menu.ino
+void menuOpen(uint32_t now);
+void menuOpenAt(int item, uint32_t now);
+void menuClose(uint32_t now);
+void menuLoop(JogEvent e, uint32_t now);
+
+static void startScreen(uint32_t now);
+
 static void leaveSettings(uint32_t now) {
   mode = M_CLOCK;
   autoLeave = false;
   if (settings.setupOpen() && settings.online()) settings.closeSetup();
+  if (!clockValid()) { startScreen(now); return; }
   updateClock(now, true);
+}
+
+// ── Starting up: Wi-Fi, then the time, shown step by step ───────────────────
+// Never a blank screen: each step says what it is doing, how long it has been
+// trying, and when it does not work, why and what the wheel can do about it.
+#define JOIN_MS 25000                       // then say it did not work (it keeps trying)
+#define TIME_MS 20000
+enum StartStep { ST_WIFI, ST_TIME };
+static StartStep stStep = ST_WIFI;
+static uint32_t  stAt = 0, stFrameAt = 0;
+
+static bool simOffline = false;            // serial debug: pretend the Wi-Fi is not there
+static bool isOnline() { return settings.online() && !simOffline; }
+
+static bool wifiSaved() { return settings.wifiName()[0] != 0; }
+
+static void startScreen(uint32_t now) {
+  mode = M_START;
+  stStep = isOnline() || cfg.manual ? ST_TIME : ST_WIFI;
+  stAt = now;
+  if (settings.setupOpen() && !autoLeave) settings.closeSetup();
+}
+
+static void restartNtp() {
+  if (ntpStarted) esp_sntp_stop();
+  ntpStarted = false;
+  startNtp();
+}
+
+// Go on without Wi-Fi: the time by hand, straight into the menu at Date
+static void goManual(uint32_t now) {
+  cfg.manual = true;
+  settings.set("source", 1L);
+  startNtp();
+  mode = M_CLOCK;
+  menuOpenAt(6, now);                       // MI_DATE in menu.ino
+}
+
+static void startLoop(JogEvent e, uint32_t now) {
+  if (clockValid() && !simOffline) {        // done: the cards flip from blank to the time
+    mode = M_CLOCK;
+    lastCity = -1;
+    lastSec = -1;
+    updateClock(now, true);
+    return;
+  }
+  // the steps move on by themselves
+  if (stStep == ST_WIFI && isOnline()) { stStep = ST_TIME; stAt = now; startNtp(); }
+  if (stStep == ST_TIME && !isOnline() && !cfg.manual) { stStep = ST_WIFI; stAt = now; }
+  uint32_t on = now - stAt;
+  bool failed = cfg.manual || (stStep == ST_WIFI ? on > JOIN_MS : on > TIME_MS);
+  if (!wifiSaved() && stStep == ST_WIFI) failed = true;
+
+  // the wheel
+  if (e == JOG_CENTER) {
+    if (cfg.manual) { goManual(now); return; }
+    if (stStep == ST_WIFI && !wifiSaved()) { enterSettings(); autoLeave = true; return; }
+    if (failed) {                           // try again
+      stAt = now;
+      if (stStep == ST_WIFI) settings.closeSetup();         // tries the saved Wi-Fi again
+      else restartNtp();
+    }
+  } else if (e == JOG_HOLD && stStep == ST_WIFI) { settings.openSetup(); enterSettings(); autoLeave = true; return; }
+  else if (e == JOG_DOWN && failed && !cfg.manual) { goManual(now); return; }
+  else if (e == JOG_UP && cfg.manual) {    // use the internet after all
+    cfg.manual = false;
+    settings.set("source", 0L);
+    restartNtp();
+    startScreen(now);
+    return;
+  }
+
+  if (now - stFrameAt < 33) { delay(2); return; }
+  stFrameAt = now;
+  char main[48], detail[64];
+  StartView v = {stStep, failed, main, detail, nullptr, -1, now};
+  const char *net = settings.wifiName();
+  if (cfg.manual) {
+    v.step = ST_TIME;
+    snprintf(main, sizeof main, "Set the time by hand");
+    snprintf(detail, sizeof detail, "The clock was off: it does not know the time.");
+    v.keys = "PRESS set it  UP use the internet";
+  } else if (stStep == ST_WIFI && !wifiSaved()) {
+    snprintf(main, sizeof main, "No Wi-Fi saved yet");
+    snprintf(detail, sizeof detail, "A phone can give JogDeck your Wi-Fi.");
+    v.keys = "PRESS set up Wi-Fi  DOWN no Wi-Fi";
+  } else if (stStep == ST_WIFI && !failed) {
+    snprintf(main, sizeof main, "Joining %s", net);
+    snprintf(detail, sizeof detail, "%lu s", (unsigned long)(on / 1000));
+    v.progress = (float)on / JOIN_MS;
+    v.keys = "HOLD change Wi-Fi";
+  } else if (stStep == ST_WIFI) {
+    bool seen = WiFi.status() != WL_NO_SSID_AVAIL;
+    snprintf(main, sizeof main, seen ? "Can't join %s" : "Can't find %s", net);
+    snprintf(detail, sizeof detail, seen ? "Is the password right? Still trying." : "Is it on and in range? Still trying.");
+    v.keys = "PRESS retry  HOLD new Wi-Fi  DOWN no Wi-Fi";
+  } else if (!failed) {
+    snprintf(main, sizeof main, "Getting the time");
+    snprintf(detail, sizeof detail, "on %s", net);
+    v.progress = (float)on / TIME_MS;
+  } else {
+    snprintf(main, sizeof main, "No answer from the time server");
+    snprintf(detail, sizeof detail, "The Wi-Fi works; is the internet on? Still trying.");
+    v.keys = "PRESS retry  DOWN set it by hand";
+  }
+  uiStart(fb, v);
+  JogDeck.display.flush();
 }
 
 // ── Serial debug ────────────────────────────────────────────────────────────
@@ -406,6 +630,7 @@ static void leaveSettings(uint32_t now) {
 // time <unix>  set the clock by hand (no Wi-Fi needed)
 // flip         make the seconds flip now (pretend a second went by)
 // alarm        ring now;  set <key> <value>  change a setting as the page would
+// start [off] [s]  the start screen, s seconds into its step; off: pretend no Wi-Fi.  online  stop pretending
 static long pendingFreeze = -1;
 static uint32_t frameUs = 0, drawUs = 0, flushUs = 0, frames = 0, fps = 0, fpsAt = 0;
 
@@ -477,6 +702,15 @@ static void serialDebug(uint32_t now) {
       updateClock(now, true);
     }
     else if (!strcmp(line, "flip")) { lastSec = -1; updateClock(now, true); }
+    else if (!strncmp(line, "start", 5)) {          // start [off] [s]: the start screen, s seconds in
+      const char *a = line + 5;
+      simOffline = strstr(a, "off") != nullptr;
+      long secs = 0;
+      for (const char *q = a; *q; q++) if (isdigit((unsigned char)*q)) { secs = atol(q); break; }
+      startScreen(now);
+      stAt = now - secs * 1000;
+    }
+    else if (!strcmp(line, "online")) simOffline = false;
     else if (!strcmp(line, "alarm")) { startRing(now); updateClock(now, true); }
     else if (!strncmp(line, "set ", 4)) {          // set <key> <value>: change a setting as the page would
       const char *k = line + 4, *v = strchr(k, ' ');
@@ -498,17 +732,18 @@ void setup() {
     Serial.println("FlipClock needs PSRAM (ESP32-S3 N16R8, PSRAM: OPI).");
     while (true) delay(1000);
   }
+  makeSounds();
   declareSettings();
   settings.load();
   readSettings();
   ui.setSeconds(cfg.seconds);
-  updateClock(millis(), true);
-  ui.render(fb, millis());
-  JogDeck.display.flush();
 
-  settings.begin();                             // join Wi-Fi, or open setup (also when the wheel is held in)
-  if (settings.setupOpen()) { enterSettings(); autoLeave = true; }
+  bool heldIn = JogDeck.held(JOG_CENTER);
+  settings.begin(0);                            // start joining Wi-Fi, don't wait: the start screen shows it
   startNtp();
+  if (heldIn) { enterSettings(); autoLeave = true; }          // wheel held in: change the Wi-Fi
+  else if (clockValid()) { if (settings.setupOpen()) settings.closeSetup(); }
+  else startScreen(millis());
   Serial.println("FlipClock ready. Debug: u d c h, U D C, shot, s, fz <ms>, time <unix>, flip");
 }
 
@@ -529,14 +764,21 @@ void loop() {
   }
 
   JogEvent e = readWheel(now);
+  if (mode == M_START) { startLoop(e, now); return; }
+  if (mode == M_MENU) {
+    if (!ui.freeze) updateClock(now, false);        // the clock and the alarm go on
+    if (ringing) menuClose(now);
+    else { menuLoop(e, now); return; }
+  }
   if (mode == M_SETTINGS) {
     if (settings.screenChanged()) settings.drawScreen();
     if (e == JOG_CENTER) leaveSettings(now);
-    // opened because there was no Wi-Fi: back to the clock once it is set
-    else if (autoLeave && settings.online() && clockValid()) leaveSettings(now);
+    // opened because there was no Wi-Fi: on with the start once a phone gave it one
+    else if (autoLeave && settings.online()) { autoLeave = false; if (settings.setupOpen()) settings.closeSetup(); startScreen(now); }
     delay(5);
     return;
   }
+  if (!clockValid() && mode == M_CLOCK) { startScreen(now); return; }
   if (ringing && e != JOG_NONE) {
     if (e == JOG_UP || e == JOG_DOWN) snooze(); else stopRing();
     updateClock(now, true);
@@ -549,7 +791,7 @@ void loop() {
     cfg.seconds = !cfg.seconds;
     settings.set("seconds", cfg.seconds ? 1L : 0L);
     updateClock(now, true);
-  } else if (e == JOG_HOLD) { enterSettings(); return; }
+  } else if (e == JOG_HOLD) { menuOpen(now); return; }
 
   if (curDirty && now - curChangedAt > 3000) { settings.set("cur", (long)cur); curDirty = false; }
 
@@ -576,6 +818,8 @@ void loop() {
     JogDeck.display.flush();
     uint32_t t2 = micros();
     drawUs = t1 - t0; flushUs = t2 - t1; frameUs = t2 - t0;
+    uint8_t landed = ui.landed();
+    if (landed && cfg.flipSound && !ringing && !JogDeck.speaker.playing()) playFlipSound(cfg.flipSound, cfg.flipVolume);
     lastFrame = now;
     frames++;
   } else delay(2);
