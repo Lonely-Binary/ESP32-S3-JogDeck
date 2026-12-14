@@ -8,12 +8,17 @@
 #include "assets.h"
 
 // ── Colours ─────────────────────────────────────────────────────────────────
-static const uint8_t TOP_A[3] = {247, 245, 240};    // top half, at the top
-static const uint8_t TOP_B[3] = {226, 224, 218};    //           at the hinge
-static const uint8_t BOT_A[3] = {236, 234, 229};    // bottom half, at the hinge
-static const uint8_t BOT_B[3] = {214, 212, 206};    //              at the bottom
-static const uint8_t INK[3]   = {22, 24, 28};
-static const uint8_t EDGE[3]  = {92, 92, 94};       // a flap seen edge-on
+// Card themes: 0 white cards, black digits; 1 black cards, white digits
+struct CardTheme {
+  uint8_t topA[3], topB[3];   // top half: at the top, at the hinge
+  uint8_t botA[3], botB[3];   // bottom half: at the hinge, at the bottom
+  uint8_t ink[3];             // the digits
+  uint8_t edge[3];            // a flap seen edge-on
+};
+static const CardTheme THEMES[2] = {
+  {{247, 245, 240}, {226, 224, 218}, {236, 234, 229}, {214, 212, 206}, {22, 24, 28}, {92, 92, 94}},
+  {{62, 62, 65}, {46, 46, 49}, {42, 42, 45}, {30, 30, 33}, {240, 238, 232}, {120, 120, 124}},
+};
 
 static const uint16_t C_BG     = rgb565(8, 9, 11);
 static const uint16_t C_TEXT   = rgb565(178, 180, 184);
@@ -74,31 +79,49 @@ bool FlipUi::buildSize(Size &s, int w, int h, const uint8_t *digits, void *(*all
       s.mask[y * w + x] = (uint8_t)m;
     }
   }
+  s.digits = digits;
   for (int d = 0; d < 11; d++) {
     s.face[d] = (uint16_t *)alloc(w * h * 2);
     if (!s.face[d]) return false;
-    const uint8_t *dm = d < 10 ? digits + d * w * h : nullptr;
+  }
+  paintSize(s);
+  return true;
+}
+
+// Colour the cards of one size in the current theme
+void FlipUi::paintSize(Size &s) {
+  const CardTheme &T = THEMES[_theme];
+  const int w = s.w, h = s.h;
+  for (int d = 0; d < 11; d++) {
+    const uint8_t *dm = d < 10 ? s.digits + d * w * h : nullptr;
     for (int y = 0; y < h; y++) {
       float c[3], k = 1;
       if (y < s.hinge) {
         float t = (float)y / (s.hinge - 1);
-        for (int i = 0; i < 3; i++) c[i] = TOP_A[i] + (TOP_B[i] - TOP_A[i]) * t;
+        for (int i = 0; i < 3; i++) c[i] = T.topA[i] + (T.topB[i] - T.topA[i]) * t;
         if (y == s.hinge - 1) k = 0.84f;
       } else {
         float t = (float)(y - s.hinge - 1) / (h - s.hinge - 2);
-        for (int i = 0; i < 3; i++) c[i] = BOT_A[i] + (BOT_B[i] - BOT_A[i]) * clampf(t, 0, 1);
+        for (int i = 0; i < 3; i++) c[i] = T.botA[i] + (T.botB[i] - T.botA[i]) * clampf(t, 0, 1);
         if (y == s.hinge + 1) k = 0.74f;
         if (y == s.hinge + 2) k = 0.90f;
       }
       for (int x = 0; x < w; x++) {
         float a = dm ? dm[y * w + x] / 255.0f : 0;
         float px[3];
-        for (int i = 0; i < 3; i++) px[i] = (c[i] + (INK[i] - c[i]) * a) * k;
+        for (int i = 0; i < 3; i++) px[i] = clampf((c[i] + (T.ink[i] - c[i]) * a) * k, 0, 255);
         s.face[d][y * w + x] = rgb565((uint8_t)px[0], (uint8_t)px[1], (uint8_t)px[2]);
       }
     }
   }
-  return true;
+}
+
+void FlipUi::theme(int t) {
+  t = t == 1 ? 1 : 0;
+  if (t == _theme) return;
+  _theme = t;
+  paintSize(_small);
+  paintSize(_large);
 }
 
 bool FlipUi::begin(void *(*alloc)(size_t)) {
@@ -396,7 +419,8 @@ bool FlipUi::render(uint16_t *fb, uint32_t now) {
     else drawFlap(fb, s, s.face[c.to], false, deg, x, CARD_Y);
     if (fabsf(deg - 90) < 7) {                        // the flap edge-on: a thin line
       int y = CARD_Y + s.hinge;
-      uint16_t e = rgb565(EDGE[0], EDGE[1], EDGE[2]);
+      const uint8_t *E = THEMES[_theme].edge;
+      uint16_t e = rgb565(E[0], E[1], E[2]);
       for (int px = x + 1; px < x + s.w - 1; px++) fb[y * UI_W + px] = e;
     }
   }
@@ -501,9 +525,10 @@ void uiStart(uint16_t *fb, const StartView &v) {
                         TRACK = rgb565(34, 38, 44);
   for (int i = 0; i < UI_W * UI_H; i++) fb[i] = C_BG;
   // the steps along the top: a dot each, joined by a line
-  static const char *const NAMES[3] = {"WI-FI", "TIME", "CLOCK"};
+  static const char *const NAMES3[3] = {"WI-FI", "TIME", "CLOCK"};
+  const char *const *NAMES = v.names ? v.names : NAMES3;
   const int xs[3] = {12, 104, 190}, y = 9;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < v.steps && i < 3; i++) {
     bool done = i < v.step, curStep = i == v.step;
     uint16_t col = done ? C_ACCENT : curStep ? (v.failed ? WARN : WHITE) : GREY;
     // the dot: filled when done, a pulsing ring while it is the current step
@@ -518,7 +543,7 @@ void uiStart(uint16_t *fb, const StartView &v) {
         if (a > 0 && px >= 0 && px < UI_W && py >= 0 && py < UI_H) fb[py * UI_W + px] = mix(fb[py * UI_W + px], col, (int)(a * 256));
       }
     fontText(fb, F_SMALL, xs[i] + 13, y, NAMES[i], col, 255);
-    if (i < 2) {
+    if (i < v.steps - 1) {
       int x0 = xs[i] + 15 + fontWidth(F_SMALL, NAMES[i]), x1 = xs[i + 1] - 4;
       for (int x = x0; x < x1; x++) fb[(y + 6) * UI_W + x] = done ? C_ACCENT : GREY;
     }
