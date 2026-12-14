@@ -67,8 +67,8 @@ connector for the projects that make sound (Radio, LuckyReels, FlipClock's tick,
 
 ## Case
 
-A 3D-printed case and desk stand: two shells that snap together, no screws, no supports, one plate
-on a Bambu Lab P1S in about 1 h 18 min. Files, print settings and the editable source are in
-[case/](../case/README.md).
+A 3D-printed case: one front shell and swappable backs that snap on (desk stand, wedge, or a hook for
+the top of a laptop or monitor screen), each standard or 10 mm deeper with room for a battery. No
+screws, no supports. Files, print settings and the editable source are in [case/](../case/README.md).
 
 <p align="center"><img src="../case/images/jogdeck-case-desk.png" alt="JogDeck in the printed case, on the desk stand" width="420"></p>
