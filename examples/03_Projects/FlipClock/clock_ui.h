@@ -89,3 +89,35 @@ void uiText(uint16_t *fb, int x, int y, const char *s, uint16_t color, int clipT
 static inline uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
   return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
+
+// ── The settings menu on the screen ─────────────────────────────────────────
+struct MenuRow {
+  const char *label;
+  const char *value;            // right side, may be ""
+  int8_t editStart = -1;        // the part of value being changed (box), -1 none
+  int8_t editLen = 0;
+  bool   more = false;          // opens a list of its own: a ">" after it
+};
+struct MenuView {
+  const char *title;            // top left, e.g. "SETTINGS" or "CITIES"
+  const MenuRow *rows;
+  int  count;
+  int  sel;                     // the row in the bar
+  float pos;                    // where the list is drawn (slides towards sel)
+  bool editing;
+  const char *hint;             // top line while editing
+};
+void uiMenu(uint16_t *fb, const MenuView &v);
+int  uiMedWidth(const char *s);
+
+// ── Starting up: Wi-Fi, then the time, step by step ────────────────────────
+struct StartView {
+  int  step;                    // 0 Wi-Fi, 1 time, 2 clock
+  bool failed;                  // the step did not work: say why and what to do
+  const char *main;             // big line, e.g. "Joining Home Wi-Fi"
+  const char *detail;           // small line under it, e.g. "12 s"
+  const char *keys;             // what the wheel does now, e.g. "HOLD  CHANGE WI-FI"
+  float progress;               // 0..1 for the bar, < 0 no bar
+  uint32_t now;                 // for the pulse of the current step
+};
+void uiStart(uint16_t *fb, const StartView &v);

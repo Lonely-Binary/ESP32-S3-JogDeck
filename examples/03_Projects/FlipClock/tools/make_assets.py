@@ -27,6 +27,7 @@ CARDS = [
 SMALL = ('F', 11.6, 640, 90)             # info row: size px, weight, width
 SMALL_H = 13                              # line box height
 SMALL_ASC = 10                            # baseline from the top of the box
+MED = ('M', 17.0, 640, 92, 20, 15)        # menu: size px, weight, width, box height, baseline
 
 
 def font(size, wght, wdth):
@@ -57,7 +58,18 @@ def digit_masks(cw, ch, dh, wght, wdth):
     return out
 
 
-def small_font(size, wght, wdth):
+def small_font(size, wght, wdth, box_h=None, base=None):
+    global SMALL_H, SMALL_ASC
+    keep = (SMALL_H, SMALL_ASC)
+    if box_h:
+        SMALL_H, SMALL_ASC = box_h, base
+    try:
+        return _small_font(size, wght, wdth)
+    finally:
+        SMALL_H, SMALL_ASC = keep
+
+
+def _small_font(size, wght, wdth):
     f = font(size * SS, wght, wdth)
     asc = f.getmetrics()[0]
     glyphs = []
@@ -120,6 +132,21 @@ def main():
         out.append(f'  {{{x0},{w},{adv},{o}}},')
     out.append('};')
     out.append(f'static const uint8_t SMALL_DATA[{max(1, len(data))}] = {{')
+    out.append(c_bytes(data))
+    out.append('};')
+    name, size, wght, wdth, bh, base = MED
+    glyphs = small_font(size, wght, wdth, bh, base)
+    data, offs = [], []
+    for x0, w, adv, d in glyphs:
+        offs.append(len(data))
+        data += d
+    out.append(f'#define MED_H {bh}')
+    out.append(f'#define MED_BASE {base}')
+    out.append('static const SmallGlyph MED_GLYPHS[95] = {')
+    for (x0, w, adv, _), o in zip(glyphs, offs):
+        out.append(f'  {{{x0},{w},{adv},{o}}},')
+    out.append('};')
+    out.append(f'static const uint8_t MED_DATA[{max(1, len(data))}] = {{')
     out.append(c_bytes(data))
     out.append('};')
     path = os.path.join(HERE, '..', 'assets.h')

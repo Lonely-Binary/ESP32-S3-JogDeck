@@ -63,5 +63,23 @@ int main(int argc, char **argv) {
   ui.set(d);
   ui.render(fb, 9000);
   save(dir + "still4.ppm");
+  // the menu
+  MenuRow rows[] = {{"Alarm", "ON"}, {"Alarm time", "07:00"}, {"Alarm days", "MON - FRI"}, {"Alarm volume", "70%"},
+                    {"Cities", "4", -1, 0, true}, {"Time", "FROM INTERNET"}, {"Date", "14 DEC 2026"}};
+  MenuView mv = {"SETTINGS", rows, 7, 1, 1.0f, false, nullptr};
+  uiMenu(fb, mv); save(dir + "menu.ppm");
+  rows[1].editStart = 0; rows[1].editLen = 2; mv.editing = true; mv.hint = "UP / DOWN  CHANGE     PRESS  NEXT";
+  uiMenu(fb, mv); save(dir + "menu_edit.ppm");
+  rows[1].editStart = -1; mv.editing = false; mv.sel = 2; mv.pos = 1.5f;
+  uiMenu(fb, mv); save(dir + "menu_slide.ppm");
+  // starting up
+  StartView sv = {0, false, "Joining Home Wi-Fi", "6 s", "HOLD change Wi-Fi", 0.3f, 1000};
+  uiStart(fb, sv); save(dir + "start1.ppm");
+  sv = {1, false, "Getting the time", "from the internet", nullptr, 0.6f, 1000};
+  uiStart(fb, sv); save(dir + "start2.ppm");
+  sv = {0, true, "Can't join Home Wi-Fi", "Is the password right? Is it in range?", "PRESS retry  HOLD new Wi-Fi  DOWN no Wi-Fi", -1, 1000};
+  uiStart(fb, sv); save(dir + "start3.ppm");
+  sv = {0, true, "No Wi-Fi saved yet", "Set it up with a phone", "PRESS set up Wi-Fi  DOWN no Wi-Fi", -1, 1000};
+  uiStart(fb, sv); save(dir + "start4.ppm");
   return 0;
 }
