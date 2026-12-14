@@ -21,6 +21,7 @@ No screws and no supports. The halves snap together and come apart with a card i
 | **Monitor**: hangs on a 19 mm screen top | [`jogdeck-case-standard-monitor.3mf`](print/jogdeck-case-standard-monitor.3mf) | [`jogdeck-case-large-monitor.3mf`](print/jogdeck-case-large-monitor.3mf) |
 
 **The front shell is the same in all eight files.** If you already have one, print only plate 2 (the back).
+No battery? Print a standard back. The large backs are 10 mm deeper to make room for one.
 
 ## Print it
 
@@ -83,6 +84,27 @@ behind the ESP32-S3:
 **Speaker:** slots at both ends line up with the gap between the two boards. A 30 × 20 mm speaker fits
 there.
 
+## Change it with AI
+
+Want a deeper back for your battery, a hook for another screen, or tighter snaps? Paste this into ChatGPT, Gemini
+or any AI chat, and swap the second line for what you want:
+
+```
+Read https://lonely-binary.github.io/ESP32-S3-JogDeck/llms.txt (the case section)
+then change the JogDeck case: make the large desk-stand back deep enough for my 55 x 20 x 14 mm battery
+```
+
+Other second lines to try:
+
+- `then change the JogDeck case: add a hook for my 25 mm monitor`
+- `then change the JogDeck case: the snaps are too loose, make them a little tighter`
+- `then change the JogDeck case: lean the desk stand back 35 degrees`
+
+A coding AI with the repository open (Codex, Cursor, Copilot) changes the parameter and runs the script for you,
+and you get new STL files. A chat AI tells you which line to change and the two commands to run. Either way the
+front shell stays the same, so it still fits every back. A changed part has not been printed by us: print it
+once to check before you print a batch.
+
 ## Change it
 
 The sizes are parameters at the top of the scripts in [`source/`](source/). Run them with FreeCAD 1.x;
@@ -100,8 +122,8 @@ freecadcmd build_screen_hook.py   # the laptop and monitor backs
 |---|---|---|
 | The halves are too tight or come apart | `SNAP_OUT` in `build_case_family.py` | 0.80, −/+0.1 per step |
 | They still pull apart too easily | `SNAP_RET` in `build_case_family.py` | 65 (degrees; higher holds harder) |
-| Your screen has another thickness | `SCREENS` in `build_screen_hook.py` | `{6: 15.0, 19: 20.0}` (thickness: leg length) |
-| You want more battery depth | `EXTRA` in `build_case_family.py` | 10 |
+| Your screen has another thickness | `SCREENS` in `build_screen_hook.py`: add `thickness: leg length` (leg 15 for a laptop, 20 for a monitor) | `{6: 15.0, 19: 20.0}`; writes `jogdeck-case-screen<thickness>-standard/-large.stl` |
+| You want more battery depth | `EXTRA` in `build_case_family.py`: battery thickness + 1 mm; changes all four large backs | 10 |
 | The board rattles or does not go in | `GAP` in `build_case.py` | 0.35, ±0.1 |
 | The wheel rubs | `GAP_WHEEL` in `build_case.py` | 0.60, +0.2 |
 | You want another stand angle | `TILT` in `build_case.py` | 25 |
