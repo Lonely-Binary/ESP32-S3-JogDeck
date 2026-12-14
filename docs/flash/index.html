@@ -459,8 +459,10 @@
       pane.append(el('div', {class: 'copyrow'}, btn, msg));
       if (i === 0) pane.append(el('p', {class: 'zero'}, html('Rather install nothing at all? The ready-made projects <a href="#projects">install straight from this page</a>.')));
     }
+    // Each tab has an address: #ai-start-from-zero, #ai-snake, #ai-your-own-idea… (#ai is the section itself)
+    const slug = t => 'ai-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     list.forEach((ex, i) => {
-      const b = el('button', {role: 'tab', class: i === 0 ? 'first' : '', 'aria-controls': 'aipane'}, i === 0 ? 'New to Arduino? Start here' : ex.title);
+      const b = el('button', {role: 'tab', id: slug(ex.title), class: i === 0 ? 'first' : '', 'aria-controls': 'aipane'}, i === 0 ? 'New to Arduino? Start here' : ex.title);
       b.addEventListener('click', () => show(i));
       b.addEventListener('keydown', e => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -468,7 +470,13 @@
       });
       tabs.append(b);
     });
-    show(0);
+    const fromHash = () => {
+      const i = list.findIndex(ex => '#' + slug(ex.title) === location.hash);
+      if (i >= 0) { show(i); document.getElementById('ai').scrollIntoView(); }
+      return i >= 0;
+    };
+    if (!fromHash()) show(0);
+    addEventListener('hashchange', fromHash);
   }).catch(() => { document.getElementById('aipane').textContent = 'Could not load the examples.'; });
 
   fetch('firmware/index.json', {cache: 'no-cache'}).then(r => r.json()).then(data => {
