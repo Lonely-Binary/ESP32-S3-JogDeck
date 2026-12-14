@@ -10,6 +10,9 @@ the same for everyone. Radio asks for Wi-Fi on its own setup page.
 """
 import json, os, shutil, subprocess, sys, datetime, glob
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agents   # AGENTS.md -> llms.txt and the AI tabs (ai.json)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG = json.load(open(os.path.join(ROOT, 'docs/flash/examples.json')))
 PROJECTS = 'examples/03_Projects'
@@ -97,6 +100,11 @@ def main():
     sha = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'local'
     version = datetime.date.today().isoformat() + '-' + sha
     shutil.copy(os.path.join(ROOT, 'docs/flash/index.html'), out)
+    # The guide for AI assistants: llms.txt is AGENTS.md itself, never a second copy kept by hand
+    open(os.path.join(out, 'llms.txt'), 'w', encoding='utf-8').write(agents.llms_txt())
+    json.dump(agents.ai_json(), open(os.path.join(out, 'ai.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    if agents.updated_readme()[0] != agents.updated_readme()[1]:
+        print('::warning::README.md "Build your own idea with AI" is older than AGENTS.md: run python3 tools/flash/agents.py')
     img = os.path.join(out, 'images')
     os.makedirs(img, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'docs/images'), img, dirs_exist_ok=True)

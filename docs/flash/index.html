@@ -106,6 +106,49 @@
   .note { font-size: 13.5px; color: var(--warn); }
   @media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } .proj.big { grid-column: auto; } .proj { padding: 12px 12px 16px; border-radius: 16px; } }
 
+  /* Build with AI */
+  .ai { display: grid; grid-template-columns: .9fr 1.4fr; gap: 28px; align-items: start; }
+  .ai .lead { color: var(--muted); margin: 10px 0 0; }
+  .ai .lead b { color: var(--ink); }
+  .ai ul.how { list-style: none; padding: 0; margin: 18px 0 0; color: var(--muted); font-size: 15px; }
+  .ai ul.how li { padding: 6px 0 6px 28px; position: relative; }
+  .ai ul.how li::before { content: "✓"; position: absolute; left: 4px; color: var(--teal-hi); font-weight: 700; }
+  .ai .small { color: var(--dim); font-size: 14px; margin: 14px 0 0; }
+  .panel { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .tabs { display: flex; gap: 4px; padding: 10px 10px 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 10px 14px 12px;
+                 font: 600 14.5px/1.2 inherit; cursor: pointer; white-space: nowrap; }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--teal-hi); }
+  .tabs button.first { color: var(--teal-hi); }
+  .tabpane { padding: 20px; }
+  .ask { background: #0A0D13; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font-size: 16.5px; line-height: 1.6; color: var(--ink); min-height: 120px; }
+  div.ask { user-select: none; -webkit-user-select: none; cursor: copy; position: relative; transition: border-color .2s; }
+  div.ask:hover { border-color: var(--teal); }
+  div.ask::before { content: "Your request · the guide is added when you copy"; display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+  textarea.ask { width: 100%; resize: vertical; font: inherit; font-size: 16.5px; display: block; }
+  .ask-wrap .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin: 0 0 6px; }
+  .copyrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+  button.copy { background: linear-gradient(90deg, #117A80, #1AA3A9, #117A80); background-size: 200% 100%; color: #fff; border: 0; border-radius: 999px;
+                padding: 15px 30px; font: 700 17px/1.2 inherit; cursor: pointer; display: inline-flex; gap: 10px; align-items: center;
+                animation: breathe 2.2s ease-in-out infinite, sheen 3.5s linear infinite; }
+  button.copy:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  button.copy svg { width: 19px; height: 19px; }
+  button.copy.done { animation: none; background: #1F8F55; box-shadow: 0 0 0 4px rgba(31,143,85,.25); }
+  @keyframes breathe { 0%,100% { box-shadow: 0 0 0 0 rgba(76,192,198,.55), 0 8px 30px rgba(20,137,143,.35); }
+                       50% { box-shadow: 0 0 0 12px rgba(76,192,198,0), 0 8px 40px rgba(20,137,143,.6); } }
+  @keyframes sheen { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { button.copy { animation: none; box-shadow: 0 0 0 3px rgba(76,192,198,.5); } }
+  .steps2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14.5px; }
+  .steps2 b { color: var(--ink); }
+  .steps2 .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 12.5px; font-weight: 700; margin-right: 4px; }
+  .steps2 .arr { color: var(--dim); }
+  .copyrow .what { color: var(--dim); font-size: 13.5px; flex-basis: 100%; }
+  .copyrow .ok { color: var(--teal-hi); font-size: 14.5px; font-weight: 600; flex-basis: 100%; }
+  .zero { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  @media (max-width: 860px) { .ai { grid-template-columns: 1fr; } .tabpane { padding: 16px; } }
+
   /* Install steps */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0; margin: 0; list-style: none; counter-reset: s; }
   .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 20px 66px; position: relative; counter-increment: s; color: var(--muted); }
@@ -156,6 +199,7 @@
     <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck" aria-label="Lonely Binary"><img src="images/lockup-dark.svg" alt="Lonely Binary"></a>
     <nav>
       <a href="#projects">Projects</a>
+      <a href="#ai">Build with AI</a>
       <a class="opt" href="#install">Install</a>
       <a class="opt" href="#basics">Basics</a>
       <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">GitHub</a>
@@ -171,7 +215,7 @@
       <p class="pitch">JogDeck turns an ESP32-S3 into a desk gadget with a 2.25″ screen, a wheel and a speaker. Pick a project and install it from your browser in about a minute.</p>
       <div class="cta">
         <a class="btn primary" href="#projects">See the projects ↓</a>
-        <a class="btn ghost" href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck">Source on GitHub</a>
+        <a class="btn ghost" href="#ai">Build your own with AI</a>
       </div>
       <div class="stats"><div><b id="nproj">12</b>projects</div><div><b>1 click</b>to install</div><div><b>284×76</b>pixels</div><div><b>100%</b>open source</div></div>
     </div>
@@ -184,6 +228,29 @@
     </div>
   </div>
 </div>
+
+<section id="ai">
+  <div class="wrap">
+    <div class="ai">
+      <div class="reveal">
+        <h2>Build your own idea with AI</h2>
+        <p class="lead">Say what you want in plain words. <b>ChatGPT, Gemini or any AI chat</b> writes the program for JogDeck.</p>
+        <ul class="how">
+          <li>Pick an idea, or write your own</li>
+          <li>Copy: the JogDeck guide and your request in one go</li>
+          <li>Paste it into the chat and follow its steps</li>
+        </ul>
+        <p class="small">The guide tells the AI the board settings, the library and the rules, so the program compiles. Full version:
+          <a href="llms.txt">llms.txt</a> · <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/AGENTS.md">AGENTS.md</a>
+          (Codex, Cursor and Copilot read it by themselves).</p>
+      </div>
+      <div class="panel reveal" id="aipanel">
+        <div class="tabs" role="tablist" id="aitabs"></div>
+        <div class="tabpane" role="tabpanel" id="aipane"><p class="tip">Loading…</p></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="projects">
   <div class="wrap">
@@ -344,6 +411,65 @@
   }
   hv.addEventListener('ended', heroNext);
   new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? hv.play().catch(() => {}) : hv.pause())).observe(hv);
+
+  // Build with AI: one tab per example request in AGENTS.md (ai.json is made from it by tools/flash/agents.py).
+  const CP = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
+  async function copyText(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+      const ta = el('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    }
+  }
+  fetch('ai.json', {cache: 'no-cache'}).then(r => r.json()).then(ai => {
+    const tabs = document.getElementById('aitabs'), pane = document.getElementById('aipane');
+    const lines = ai.guide.split('\n').length;
+    const full = req => `${ai.intro}\n\n${ai.ask}\n\n${req.trim()}\n\n${ai.guideTitle}\n\n${ai.guide}\n`;
+    let current = () => ai.placeholder, flash = () => {};
+    // Whatever is copied inside the panel (Ctrl+C, right-click Copy), the clipboard gets the whole prompt
+    document.getElementById('aipanel').addEventListener('copy', e => {
+      if (e.target.tagName === 'TEXTAREA' && e.target.selectionStart !== e.target.selectionEnd) return;   // editing their own text
+      e.preventDefault(); e.clipboardData.setData('text/plain', full(current())); flash(true);
+    });
+    const list = ai.examples.concat([{title: 'Your own idea', own: true}]);
+    function show(i) {
+      [...tabs.children].forEach((b, j) => { b.setAttribute('aria-selected', j === i); b.tabIndex = j === i ? 0 : -1; });
+      const ex = list[i]; pane.textContent = '';
+      let get;
+      if (ex.own) {
+        const w = el('div', {class: 'ask-wrap'}, el('p', {class: 'lbl'}, 'Your request'));
+        const ta = el('textarea', {class: 'ask', rows: '4', placeholder: 'For example: a metronome. UP and DOWN change the tempo, press to start and stop, a click on every beat and the LED on the first.'});
+        w.append(ta); pane.append(w); get = () => ta.value.trim() || ai.placeholder;
+      } else {
+        const box = el('div', {class: 'ask', title: 'Click to copy it with the guide'}, ex.text);
+        pane.append(box); get = () => ex.text;
+        box.addEventListener('click', () => btn.click());
+      }
+      current = get;
+      const btn = el('button', {class: 'copy'}); btn.append(html(CP), el('span', {}, 'Copy for your AI'));
+      const IDLE = html(`<span class="steps2"><span><span class="n">1</span><b>Copy</b> the request + the JogDeck guide (${lines} lines)</span><span class="arr">→</span><span><span class="n">2</span><b>Paste</b> into ChatGPT, Gemini or any AI chat</span></span>`);
+      const msg = el('span', {class: 'what'}); msg.append(IDLE.cloneNode(true));
+      let timer;
+      flash = ok => {
+        btn.classList.toggle('done', ok); btn.lastChild.textContent = ok ? 'Copied with the guide ✓' : 'Copy for your AI';
+        msg.textContent = ok ? 'Now paste it into your AI chat (Ctrl+V or ⌘V).' : 'Could not copy here. Try the button in another browser.';
+        msg.className = ok ? 'ok' : 'what';
+        clearTimeout(timer); timer = setTimeout(() => { btn.classList.remove('done'); btn.lastChild.textContent = 'Copy for your AI'; msg.className = 'what'; msg.textContent = ''; msg.append(IDLE.cloneNode(true)); }, 5000);
+      };
+      btn.addEventListener('click', async () => flash(await copyText(full(get()))));
+      pane.append(el('div', {class: 'copyrow'}, btn, msg));
+      if (i === 0) pane.append(el('p', {class: 'zero'}, html('Rather install nothing at all? The ready-made projects <a href="#projects">install straight from this page</a>.')));
+    }
+    list.forEach((ex, i) => {
+      const b = el('button', {role: 'tab', class: i === 0 ? 'first' : '', 'aria-controls': 'aipane'}, i === 0 ? 'New to Arduino? Start here' : ex.title);
+      b.addEventListener('click', () => show(i));
+      b.addEventListener('keydown', e => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { const n = (i + d + list.length) % list.length; show(n); tabs.children[n].focus(); }
+      });
+      tabs.append(b);
+    });
+    show(0);
+  }).catch(() => { document.getElementById('aipane').textContent = 'Could not load the examples.'; });
 
   fetch('firmware/index.json', {cache: 'no-cache'}).then(r => r.json()).then(data => {
     document.getElementById('ver').textContent = 'Build ' + data.version;
