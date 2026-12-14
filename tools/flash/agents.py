@@ -63,27 +63,51 @@ def ai_json():
             'examples': examples()}
 
 
+PAGE = 'https://lonely-binary.github.io/ESP32-S3-JogDeck/'
+
+# The short copy box in README.md: one link to the guide, one line of idea
+README_IDEA = 'snake, UP/DOWN turn, press pauses.'
+# The idea table: (emoji, name, one line). The first five are the example requests in AGENTS.md.
+README_IDEAS = [
+    ('🐍', 'Snake', 'UP/DOWN turn, best score kept'),
+    ('🎲', 'Dice', 'press to roll, with a rattle'),
+    ('🌡️', 'City temperature', 'live, in big numbers'),
+    ('⏳', 'Countdown timer', 'beeps and flashes at zero'),
+    ('⚡', 'Reaction game', 'press when it turns green'),
+    ('🥁', 'Metronome', 'UP/DOWN set the tempo'),
+    ('🎹', 'Tiny piano', 'pick a note, press to play'),
+    ('🐣', 'Pocket pet', 'feed it, it sleeps when you do'),
+]
+
+
 def readme_block():
-    """Every box holds the whole prompt (request + guide), so whatever people copy from it is complete."""
-    ex = examples() + [{'title': 'Your own idea', 'text': PLACEHOLDER}]
+    """README: a two-line copy box (link to llms.txt + idea), an idea table, a button to the full prompt builder."""
     lines = [START,
              '## Build your own idea with AI',
              '',
-             'Say what you want in plain words and let ChatGPT, Gemini or any other AI write the program.',
-             'Open an idea below and click the **copy button** at the top right of its box: it copies the idea',
-             '**and the JogDeck guide** the AI needs. Paste that into the chat. Coding assistants such as Codex,',
-             'Cursor or Copilot read [AGENTS.md](AGENTS.md) by themselves.',
-             '']
-    for i, e in enumerate(ex):
-        title = e['title'] + (' (new to Arduino? start here)' if i == 0 else '')
-        if e['text'] == PLACEHOLDER:
-            title += ': change the first lines to your idea'
-        lines += ['<details>', f'<summary><b>{title}</b></summary>', '']
-        if i == 0:
-            lines += ['Nothing to install at all: the ready-made projects install straight from',
-                      '[your browser](https://lonely-binary.github.io/ESP32-S3-JogDeck/).', '']
-        lines += ['````text', prompt(e['text']).rstrip(), '````', '', '</details>', '']
-    lines.append(END)
+             'Paste this into ChatGPT, Gemini or any AI chat, and swap the second line for your own idea:',
+             '',
+             '```text',
+             f'Read {PAGE}llms.txt',
+             f'then write a JogDeck Arduino program: {README_IDEA}',
+             '```',
+             '',
+             '<table>']
+    for r in range(0, len(README_IDEAS), 2):
+        lines.append('<tr>')
+        for em, name, what in README_IDEAS[r:r + 2]:
+            lines.append(f'<td width="50%">{em} <b>{name}</b>: {what}</td>')
+        lines.append('</tr>')
+    lines += ['</table>',
+              '',
+              f'<p align="center"><a href="{PAGE}#ai"><img src="docs/images/ai-prompt-builder.svg" '
+              'alt="Open the AI prompt builder" width="460"></a></p>',
+              '',
+              '<p align="center">AI can\'t open links? The builder copies your idea <b>with the whole guide</b>, ready to paste.<br>',
+              f'<b>New to Arduino?</b> <a href="{PAGE}#ai-start-from-zero">Start from zero</a>: an AI walks you through setup, one step at a time.<br>',
+              '<sub>Codex, Cursor and Copilot read <a href="AGENTS.md">AGENTS.md</a> by themselves.</sub></p>',
+              '',
+              END]
     return '\n'.join(lines)
 
 
