@@ -1,7 +1,7 @@
 # JogDeck: hardware guide for AI assistants
 
 This file tells an AI assistant everything it needs to write a working Arduino program for **JogDeck**
-(Lonely Binary, ESP32-S3 Blueprints No.03). Read all of it before writing code. "JogDeck in short" is the short version that people paste into a
+(Lonely Binary, ESP32-S3 Blueprints No.03), and how to change its 3D-printed case. Read all of it before writing code. "JogDeck in short" is the short version that people paste into a
 chat; "Details" after it says more about each part.
 
 <!-- ai-prompt:start -->
@@ -334,6 +334,53 @@ Complete programs in https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main
 
 Each project folder has a README with its controls and a "Change it with AI" prompt that says which file holds what.
 
+### Changing the 3D-printed case
+
+The case is made by FreeCAD scripts, so a change means editing a parameter and running a script, never editing
+an STL. Files: https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/case (README explains the versions).
+
+- One **front shell** fits every version. Only the **back** changes: desk stand (with a separate stand), wedge,
+  laptop hook, monitor hook; each **standard** (no battery) or **large** (10 mm deeper, room for a battery).
+- STL names: `front`, `back-*` (the desk-stand back), `stand-*`, `wedge-*`, `laptop-*`, `monitor-*`, with `*` =
+  `standard` or `large`.
+- Scripts in `case/source/`, all parameters at the top of each file:
+  - `build_case.py`: board size, clearances, walls, the stand. Shared by the other two.
+  - `build_case_family.py`: front shell, stand and wedge backs. Writes `case/stl/*.stl` and `case/step/*.step`.
+  - `build_screen_hook.py`: laptop and monitor backs. Run it after `build_case_family.py`.
+- Run with FreeCAD 1.x from `case/source/`: `freecadcmd build_case_family.py` then `freecadcmd build_screen_hook.py`
+  (on a Mac `freecadcmd` is `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd`; on Windows
+  `FreeCADCmd.exe` in FreeCAD's `bin` folder). Then open the new STL files in the slicer; the `.3mf` files in
+  `case/print/` are not rebuilt.
+
+| To change | Parameter | Now |
+|---|---|---|
+| battery space depth (large backs) | `EXTRA` in `build_case_family.py`: battery thickness + 1 mm (foam tape) | 10.0 mm (space about 10 mm high) |
+| another screen-top thickness | `SCREENS` in `build_screen_hook.py`: add `thickness: leg length` (back leg: 15 mm for a laptop lid, 20 mm for a monitor) | `{6: 15.0, 19: 20.0}`; a new size is written as `jogdeck-case-screen<thickness>-standard/-large.stl` |
+| snaps too tight / too loose | `SNAP_OUT` in `build_case_family.py`, 0.1 per step | 0.80 |
+| snaps pull apart too easily | `SNAP_RET` in `build_case_family.py` (angle of the pull-out face) | 65 |
+| stand angle | `TILT` in `build_case.py` | 25 degrees from vertical |
+| board loose or tight in the case | `GAP` in `build_case.py`, 0.1 per step | 0.35 |
+| wheel rubs | `GAP_WHEEL` in `build_case.py` | 0.60 |
+| speaker slots | `SND_W`, `SND_P`, `SND_USB`, `SND_WHL` in `build_case_family.py` | 1.4 mm slots |
+
+Battery space in the large backs: height = about `EXTRA`. Length and width are fixed by the board and cannot be
+changed with a parameter: about 57 x 21 mm or 51 x 25.7 mm in the stand, laptop and monitor backs, only about
+45 x 21 mm or 39 x 25.7 mm in the wedge (two braces). Check the battery's length and width against these first.
+`EXTRA` changes all four large backs at once; the standard backs and the front do not change.
+
+Rules for a case change:
+
+- Do not change the front shell or the seam (`SEAM_*`, `LIP_*`, `SNAPS`) unless asked: every back must still fit
+  every front, including fronts already printed.
+- Change one thing at a time and keep the other parameters as they are.
+- The parts print without supports on a Bambu Lab P1S (0.4 mm nozzle, PLA, 0.2 mm layers): keep overhangs at 45
+  degrees or steeper and bridges under 10 mm. Do not turn supports on.
+- Print orientation: the front screen side down, the stand back back side down, the wedge and hook backs standing
+  on the wheel end. Do not auto-orient.
+- When the person cannot run FreeCAD (a chat without file access), tell them exactly which line to change, the new
+  value and the two commands to run, and say the change has not been printed.
+- A snap or fit change is a guess until it is printed: suggest printing only the front shell and the back first.
+
 ### Example requests
 
 - **Start from zero**: I have never used Arduino. Help me set up my computer for JogDeck, one step at a time: ask me which operating system I use (Windows, macOS or Linux), then walk me through installing Arduino IDE 2, the esp32 board package, the libraries and the USB driver, plugging in the board safely, choosing the board settings and the port, and uploading a first example. After each step, wait until I tell you it worked before you give me the next one.
@@ -342,3 +389,4 @@ Each project folder has a README with its controls and a "Change it with AI" pro
 - **My city's temperature**: Show the temperature and the weather in my city in big numbers, updated every 15 minutes from Open-Meteo. Let me type the city and my Wi-Fi on the phone settings page, not in the code.
 - **Countdown timer**: Make a countdown timer. UP and DOWN set the minutes, press to start or pause, hold to reset. When it ends, beep and flash the RGB light red until I press.
 - **Reaction game**: Make a reaction-time game. After a random wait the screen turns green; press as fast as you can. Show the time in milliseconds and the best of the day, and flash the LED red if I press too early.
+- **Case for my battery**: My battery is 55 x 20 x 14 mm. Make the large back of the JogDeck case for the desk stand deep enough for it, keep the front shell as it is, and tell me which STL files to print.

@@ -171,7 +171,10 @@ NAMES={'front':'front','std-back':'back-standard','thick-back':'back-large','std
        'std-hook19':'monitor-standard','thick-hook19':'monitor-large'}
 def write(s,name):
     assert s.isValid() and len(s.Solids)==1,(name,s.isValid(),len(s.Solids))
-    n='jogdeck-case-'+NAMES.get(name,name)
+    if name not in NAMES and '-hook' in name:   # another screen thickness from SCREENS: screen25-standard etc.
+        d,t=name.split('-hook'); name2='screen%s-%s'%(t,'large' if d=='thick' else 'standard')
+    else: name2=NAMES.get(name,name)
+    n='jogdeck-case-'+name2
     os.makedirs(V2+'/stl',exist_ok=True); os.makedirs(V2+'/step',exist_ok=True)
     s.exportStep('%s/step/%s.step'%(V2,n))
     MeshPart.meshFromShape(Shape=s,LinearDeflection=0.02,AngularDeflection=0.15).write('%s/stl/%s.stl'%(V2,n))
