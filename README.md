@@ -106,7 +106,7 @@ Start with **[Getting started](examples/01_Basics/README.md)**, then the [basic 
 
 - **[Hardware](docs/hardware.md)**: pins, battery, speaker and the safe way to plug in the board
 - **[Examples](docs/examples.md)**: the basics, one part at a time, and the LVGL widget gallery
-- **[3D-printed case](case/README.md)**: two snap-together shells and a desk stand, no supports
+- **[3D-printed case](case/README.md)**: one front shell and eight swappable backs: desk stand, wedge, laptop and monitor hooks, each standard or with battery space; no supports
 - **ESP32-S3 Blueprints** is a Lonely Binary series of finished desk things with the full blueprint behind them: [01 Word Clock](https://github.com/Lonely-Binary/WordClock) · [02 TinkerPad](https://github.com/Lonely-Binary/TinkerPad) · **03 JogDeck**
 
 [MIT](LICENSE) © 2026 Lonely Binary
