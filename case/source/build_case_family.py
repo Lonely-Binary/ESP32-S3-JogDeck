@@ -6,7 +6,7 @@ Details:
   - 3 snaps per side; a pry notch at the wheel end (bottom edge on the two-piece, top edge on wedge and hooks)
   - sound slots at both ends, level with the gap between the two boards (speaker space)
   - a wire channel in both USB-end corners: battery wire from the plug between the boards up into the back
-  - large: open cavity for a battery (stick it with foam tape); two 45 deg spring fins hold the ESP32-S3 down
+  - large: open cavity for a battery (stick it with foam tape); two solid ribs stop the ESP32-S3 backing out
 Uses build_case.py (same folder) as a library.
 Run: freecadcmd build_case_family.py   -> stl/*.stl and step/*.step (print orientation)"""
 import os, sys, math, json
@@ -35,11 +35,11 @@ SND_WHL  = ((-20.6, -4.0), (5.6, 11.2))
 WIRE_X   = (1.0, 4.6)            # 3.6 wide
 WIRE_D   = 1.8                   # depth into the side wall (wall is 2.4)
 RIB_X0   = 4.9                   # USB-end ribs end here, leaving the corner to the wire
-# large back: spring fins at the wheel end
+# large back: solid ribs at the wheel end (stop the S3, 0.3 mm gap)
 MOD_TOP  = 16.71                 # top of the ESP32-S3 module shield can
-FIN_T    = 1.0                   # fin thickness
-FIN_PRESS= 0.3                   # how far a fin presses (taken up by bending)
-FIN_TIP_X= 59.0                  # where the fin tips touch the shield can
+FIN_T    = 2.0                   # flat tip width of each rib (x)
+FIN_GAP  = 0.3                   # gap between rib tip and shield can: no press, so the back is never pushed open
+FIN_TIP_X= 59.0                  # x of the rib tip face (above the shield can)
 FIN_Y    = ((-19.6,-13.6),(-11.8,-5.8))
 # ========================================
 
@@ -85,11 +85,11 @@ def build_front():
     return f.removeSplitter()
 
 def fins(cz1):
-    """two 45 deg spring fins at the wheel end: root on the back plate, tip on the shield can"""
-    zt=MOD_TOP-FIN_PRESS; L=[]; k=FIN_T*math.sqrt(2)
-    xr=FIN_TIP_X+(cz1+0.3-zt)          # root x (45 deg)
+    """two solid ribs at the wheel end: grow from the back plate and end wall, tip 0.3 mm short of the shield can, so the S3 cannot back out"""
+    zt=MOD_TOP+FIN_GAP; L=[]; k=FIN_T
+    xr=FIN_TIP_X+(cz1+0.3-zt)          # x where the 45 deg face meets the back plate
     for ya,yb in FIN_Y:
-        L.append(prism_y([(FIN_TIP_X,zt),(FIN_TIP_X+k,zt),(xr+k,cz1+0.3),(xr,cz1+0.3)],ya,yb).common(box(0,CX1+0.5,-40,10,0,60)))   # root merges into the end wall and back plate
+        L.append(prism_y([(FIN_TIP_X,zt),(FIN_TIP_X+k,zt),(xr+k,cz1+0.3),(FIN_TIP_X,cz1+0.3)],ya,yb).common(box(0,CX1+0.5,-40,10,0,60)))   # solid: flat face at x=FIN_TIP_X, 45 deg face toward the end wall
     return L
 def build_back(thick):
     zb,cz1=depth(thick); o=outer(zb); cav=box(CX0,CX1,CY0,CY1,CZ0,cz1)
