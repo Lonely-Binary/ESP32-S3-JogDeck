@@ -32,7 +32,8 @@ internet), then the cards flip to the time. With no Wi-Fi saved yet, press the w
 `JogDeck-XXXX` and shows a code; scan it with your phone, join it and pick your Wi-Fi. If a step does not
 work, the screen says why (can't find the network, wrong password?, no answer from the time server) and what
 the wheel does: **press** retry, **hold** give it a new Wi-Fi, **DOWN** go on without Wi-Fi and set the time
-by hand. After that the settings are at `http://jogdeck.local`.
+by hand. Once the time is set, Wi-Fi goes off: it comes on again only for **Sync now** and **Phone
+settings** in the menu, and for a few seconds once a day to keep the time right.
 
 ## Change it with AI
 
@@ -53,7 +54,7 @@ Where things are in FlipClock:
 - menu.ino: the settings menu on the screen (hold the wheel): its rows (mainRows, cityRows), changing a
   value (startEdit, stepEdit, keepEdit).
 - clock_ui.h / clock_ui.cpp: the cards and the flip, in plain C++. Flip timing in FlipTiming (clock_ui.h),
-  card and text colours (TOP_A, TOP_B, BOT_A, BOT_B, INK, C_ACCENT...) and card positions at the top of
+  card themes (THEMES: white and black cards) and text colours (C_ACCENT...) and card positions at the top of
   clock_ui.cpp. The cards are built at start into PSRAM from the digit masks. Also the menu (uiMenu) and
   the start screen (uiStart).
 - zones.h: the time zones, one entry per zone, with their POSIX rules (ZONES). A city is saved as
@@ -67,10 +68,10 @@ Where things are in FlipClock:
 - tools/preview.cpp: draws frames on a computer; tools/deck.py: drives the board over serial.
 - Sounds: the alarm beeps are tones from JogDeck.speaker.tone() in ring(). The four flip sounds are made
   at start in makeSounds() (short WAVs in RAM) and played with playWav(); off at first.
-- Saved data / settings: JogDeckSettings fields cities (picks), clock (choice), seconds (toggle), source
+- Saved data / settings: JogDeckSettings fields cities (picks), clock (choice), cards (choice), source
   (choice), settime (dateTime), alarm (toggle), alarmat (time), alarmdays (choice), alarmvol, bright,
   night, nfrom (time), nto (time), nbright, flipsound (choice), flipvol; plus the key "cur" (the city on
-  screen) written with settings.set().
+  screen) and "seconds" (pressing the wheel on the clock) written with settings.set().
 
 Rules: keep the LonelyBinaryJogDeck library and the board settings (ESP32S3 Dev Module, Flash Size 16MB,
 PSRAM OPI PSRAM, Partition Scheme 16M Flash (3MB APP/9.9MB FATFS)); change as little as you can; give me
@@ -84,7 +85,7 @@ My change: <describe it here>
 
 - **"I want Fiji and Newfoundland in the time-zone list"** — adds two lines at the end of `ZONES` in `zones.h`.
 - **"I want the flips slower, with a bigger bounce"** — changes `flipMs` and `bounceDeg` in `FlipTiming` in `clock_ui.h`.
-- **"I want black cards with white digits"** — swaps the card colours `TOP_A`, `TOP_B`, `BOT_A`, `BOT_B` and `INK` at the top of `clock_ui.cpp`.
+- **"I want amber digits on the black cards"** — changes `ink` of the second card theme in `THEMES` at the top of `clock_ui.cpp`.
 - **"I want the alarm to be a gentle rising chime instead of beeps"** — rewrites the tones in `ring()` in `FlipClock.ino`.
 
 ## How to use it
@@ -105,9 +106,13 @@ My change: <describe it here>
 - **Settings menu:** hold the wheel on the clock. UP / DOWN move, press changes the value in the bar (press
   again for its next part: hours, then minutes; day, month, year), hold goes back. Everything is there:
   the alarm, cities (pick each one's time zone, add, remove, make one the first), time from the internet or
-  by hand, date, time, 12 / 24 hour, seconds, flip sound and its volume, brightness, night dimming, and the
-  phone page's code. It closes by itself after 30 seconds.
+  by hand, **Sync now** (joins Wi-Fi, gets the time, Wi-Fi off again), date, time, 12 / 24 hour, seconds,
+  cards (white with black digits, or black with white digits), flip sound and its volume, brightness, night
+  dimming, and **Phone settings** (joins Wi-Fi, then shows the page's code and address; Wi-Fi off again when
+  you leave). It closes by itself after 30 seconds.
 - **Sleep:** it never sleeps; it is a clock. Night dimming turns the screen down instead.
+- **Wi-Fi:** off except at power-on (until the time is set), Sync now, Phone settings, and a few seconds
+  once a day.
 - **Saved:** all settings, the seconds on / off and the city on screen are kept in flash. The time comes
   back from the internet after power-on. Set by hand, it keeps running while JogDeck has power (USB or
   battery); after the power was off, type it again.
@@ -122,7 +127,7 @@ with your phone, or open `http://jogdeck.local` or the IP number shown. Hold the
 |---|---|---|
 | Cities | a time zone for each (one entry per zone, summer time included) and your own name for it if you like; add, move, remove. UP and DOWN on the wheel go through them. Up to 12 | Sydney, London, New York, Tokyo |
 | Clock | 24 hour (15:00) or 12 hour (3:00 PM) | 24 hour |
-| Show seconds | six cards with seconds, or four bigger ones; pressing the wheel switches too | on |
+| Cards | white cards with black digits, or black cards with white digits | white |
 | Time | from the internet, or set by hand | from the internet |
 | Set the date and time | date and time pickers, filled with your phone's time; "Use this phone's time" copies it. Saving one sets Time to by hand | - |
 | Alarm | on / off; rings in the first city's time | off |

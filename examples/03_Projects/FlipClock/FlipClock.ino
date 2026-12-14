@@ -50,6 +50,7 @@ struct Config {
   bool alarm = false;
   int  alarmH = 7, alarmM = 0, alarmDays = 0, alarmVolume = 70;
   int  flipSound = 0, flipVolume = 20;  // 0 = no sound
+  int  cards = 0;                       // 0 white cards, 1 black cards
 } cfg;
 
 enum AlarmDays { AD_EVERY, AD_WEEKDAYS, AD_WEEKENDS, AD_ONCE };
@@ -71,7 +72,7 @@ static void declareSettings() {
   settings.picks("cities", "Cities", zoneOptions, "Sydney | 0\nLondon | 21\nNew York | 25\nTokyo | 6", MAX_CITIES,
                  "UP and DOWN on the wheel go through them. Give one your own name if you like, e.g. Mum.");
   settings.choice("clock", "Clock", "24 hour (15:00)|12 hour (3:00 PM)", 0);
-  settings.toggle("seconds", "Show seconds", true, "Six cards with seconds, or four bigger ones. Pressing the wheel switches too.");
+  settings.choice("cards", "Cards", "White cards, black digits|Black cards, white digits", 0);
   settings.choice("source", "Time", "From the internet|Set by hand", 0,
                   "Set by hand: the clock keeps the time you give it and never asks the internet.");
   settings.dateTime("settime", "Set the date and time",
@@ -188,7 +189,8 @@ static void readSettings() {
     cfg.zone[0] = 22; cfg.rule[0][0] = 0; cfg.cities = 1;
   }
   cfg.h12 = settings.getInt("clock") == 1;
-  cfg.seconds = settings.getBool("seconds");
+  String sec = settings.get("seconds");           // set with the wheel (press on the clock), not on the page
+  cfg.seconds = sec.length() ? sec.toInt() != 0 : true;
   cfg.bright = settings.getInt("bright");
   cfg.night = settings.getBool("night");
   cfg.nightFrom = minutesOf(settings.get("nfrom"), 22 * 60);
@@ -200,6 +202,8 @@ static void readSettings() {
   cfg.alarmVolume = settings.getInt("alarmvol");
   cfg.flipSound = constrain((int)settings.getInt("flipsound"), 0, SOUND_COUNT);
   cfg.flipVolume = settings.getInt("flipvol");
+  cfg.cards = settings.getInt("cards") == 1 ? 1 : 0;
+  ui.theme(cfg.cards);
   String at = settings.get("alarmat");
   int colon = at.indexOf(':');
   int ah = at.toInt(), am = colon < 0 ? 0 : at.substring(colon + 1).toInt();
@@ -285,10 +289,10 @@ static void offsetText(const struct tm &tm, char *out, size_t n) {
 }
 
 // ── Screen state ────────────────────────────────────────────────────────────
-enum Mode { M_START, M_CLOCK, M_SETTINGS, M_MENU };
+enum Mode { M_START, M_CLOCK, M_SETTINGS, M_MENU, M_NET };
 static Mode mode = M_CLOCK;
 static bool autoLeave = false;              // settings screen opened by itself
-static bool wifiStarted = false, ntpStarted = false;
+static bool ntpStarted = false;
 static int  lastSec = -1, lastCity = -1;
 static bool lastH12 = false;
 static uint32_t lastFlipAt = 0;
@@ -314,6 +318,61 @@ static void startNtp() {
   if (ntpStarted || !settings.online()) return;
   configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
   ntpStarted = true;
+}
+
+// ── Wi-Fi only when it is needed ────────────────────────────────────────────
+// On at power-on until the time is set, for "Sync the time now" and "Phone
+// settings" in the menu, and for a few seconds once a day to keep the time
+// right. Off the rest of the time.
+static bool wifiOn = false;
+static volatile bool ntpSynced = false;     // set by SNTP when it has set the clock
+static time_t lastSync = 0;
+
+static void onSntpSync(struct timeval *) { ntpSynced = true; lastSync = time(nullptr); }
+
+static void wifiUp() {
+  if (wifiOn) return;
+  settings.begin(0);                        // start joining, don't wait
+  if (settings.setupOpen()) settings.closeSetup();
+  wifiOn = true;
+}
+
+static void wifiDown() {
+  if (!wifiOn) return;
+  if (ntpStarted) { esp_sntp_stop(); ntpStarted = false; }
+  settings.end();
+  wifiOn = false;
+}
+
+static void restartNtp() {
+  if (ntpStarted) esp_sntp_stop();
+  ntpStarted = false;
+  ntpSynced = false;
+  startNtp();
+}
+
+// Once a day: Wi-Fi on, ask for the time, Wi-Fi off (or after 90 s, and try again in an hour)
+static bool     rsActive = false;
+static uint32_t rsAt = 0;
+static time_t   rsNext = 0;
+
+static void dailySync(uint32_t now) {
+  if (cfg.manual || !clockValid()) return;
+  if (rsActive) {
+    if (ntpSynced || now - rsAt > 90000) {
+      Serial.printf("daily sync: %s\n", ntpSynced ? "done" : "no answer, again in an hour");
+      rsActive = false;
+      rsNext = time(nullptr) + (ntpSynced ? 86400 : 3600);
+      wifiDown();
+    }
+    return;
+  }
+  if (!rsNext) rsNext = (lastSync ? lastSync : time(nullptr)) + 86400;
+  if (wifiOn || mode != M_CLOCK || time(nullptr) < rsNext) return;
+  wifiUp();
+  restartNtp();
+  rsActive = true;
+  rsAt = now;
 }
 
 // The page's date and time pickers: UTC seconds, used once
@@ -495,6 +554,7 @@ static void changeCity(int step, uint32_t now) {
 
 static void enterSettings() {
   mode = M_SETTINGS;
+  wifiOn = true;
   if (!settings.online() && !settings.setupOpen()) settings.openSetup();
   settings.drawScreen();
 }
@@ -502,6 +562,8 @@ static void enterSettings() {
 // menu.ino
 void menuOpen(uint32_t now);
 void menuOpenAt(int item, uint32_t now);
+void menuOpenDate(uint32_t now);
+void netLoop(JogEvent e, uint32_t now);
 void menuClose(uint32_t now);
 void menuLoop(JogEvent e, uint32_t now);
 
@@ -512,6 +574,7 @@ static void leaveSettings(uint32_t now) {
   autoLeave = false;
   if (settings.setupOpen() && settings.online()) settings.closeSetup();
   if (!clockValid()) { startScreen(now); return; }
+  wifiDown();
   updateClock(now, true);
 }
 
@@ -536,23 +599,18 @@ static void startScreen(uint32_t now) {
   if (settings.setupOpen() && !autoLeave) settings.closeSetup();
 }
 
-static void restartNtp() {
-  if (ntpStarted) esp_sntp_stop();
-  ntpStarted = false;
-  startNtp();
-}
-
 // Go on without Wi-Fi: the time by hand, straight into the menu at Date
 static void goManual(uint32_t now) {
   cfg.manual = true;
   settings.set("source", 1L);
-  startNtp();
+  wifiDown();
   mode = M_CLOCK;
-  menuOpenAt(6, now);                       // MI_DATE in menu.ino
+  menuOpenDate(now);
 }
 
 static void startLoop(JogEvent e, uint32_t now) {
   if (clockValid() && !simOffline) {        // done: the cards flip from blank to the time
+    wifiDown();                             // not needed until tomorrow's sync
     mode = M_CLOCK;
     lastCity = -1;
     lastSec = -1;
@@ -572,6 +630,7 @@ static void startLoop(JogEvent e, uint32_t now) {
     if (stStep == ST_WIFI && !wifiSaved()) { enterSettings(); autoLeave = true; return; }
     if (failed) {                           // try again
       stAt = now;
+      wifiUp();
       if (stStep == ST_WIFI) settings.closeSetup();         // tries the saved Wi-Fi again
       else restartNtp();
     }
@@ -580,6 +639,7 @@ static void startLoop(JogEvent e, uint32_t now) {
   else if (e == JOG_UP && cfg.manual) {    // use the internet after all
     cfg.manual = false;
     settings.set("source", 0L);
+    wifiUp();
     restartNtp();
     startScreen(now);
     return;
@@ -664,8 +724,9 @@ static void status() {
   strftime(buf, sizeof buf, "%Y-%m-%d %H:%M:%S %z", &tm);
   Serial.printf("fps %lu  frame %lu us (draw %lu, flush %lu)  heap %u  psram %u\n", (unsigned long)fps,
                 (unsigned long)frameUs, (unsigned long)drawUs, (unsigned long)flushUs, ESP.getFreeHeap(), ESP.getFreePsram());
-  Serial.printf("city %d/%d %s  %s  valid %d  wifi %s%s  mode %d  bright %d\n", cur + 1, cfg.cities, cfg.name[cur], buf,
-                clockValid(), settings.online() ? "online " : "", settings.setupOpen() ? "setup" : "", mode, brightNow);
+  Serial.printf("city %d/%d %s  %s  valid %d  wifi %s%s%s  mode %d  bright %d  synced %lds ago\n", cur + 1, cfg.cities,
+                cfg.name[cur], buf, clockValid(), wifiOn ? "on " : "off ", settings.online() ? "online " : "",
+                settings.setupOpen() ? "setup" : "", mode, brightNow, lastSync ? (long)(time(nullptr) - lastSync) : -1L);
 }
 
 static void serialDebug(uint32_t now) {
@@ -711,6 +772,7 @@ static void serialDebug(uint32_t now) {
       stAt = now - secs * 1000;
     }
     else if (!strcmp(line, "online")) simOffline = false;
+    else if (!strcmp(line, "daily")) rsNext = 1;                // the daily sync, now
     else if (!strcmp(line, "alarm")) { startRing(now); updateClock(now, true); }
     else if (!strncmp(line, "set ", 4)) {          // set <key> <value>: change a setting as the page would
       const char *k = line + 4, *v = strchr(k, ' ');
@@ -739,11 +801,17 @@ void setup() {
   ui.setSeconds(cfg.seconds);
 
   bool heldIn = JogDeck.held(JOG_CENTER);
-  settings.begin(0);                            // start joining Wi-Fi, don't wait: the start screen shows it
-  startNtp();
-  if (heldIn) { enterSettings(); autoLeave = true; }          // wheel held in: change the Wi-Fi
-  else if (clockValid()) { if (settings.setupOpen()) settings.closeSetup(); }
-  else startScreen(millis());
+  sntp_set_time_sync_notification_cb(onSntpSync);
+  if (heldIn) {                                 // wheel held in: change the Wi-Fi
+    settings.begin(0);
+    enterSettings();
+    autoLeave = true;
+  } else if (cfg.manual) {                      // time by hand: no Wi-Fi at all
+    if (!clockValid()) startScreen(millis());
+  } else {                                      // join Wi-Fi, don't wait: the start screen shows it
+    wifiUp();
+    startScreen(millis());
+  }
   Serial.println("FlipClock ready. Debug: u d c h, U D C, shot, s, fz <ms>, time <unix>, flip");
 }
 
@@ -765,6 +833,11 @@ void loop() {
 
   JogEvent e = readWheel(now);
   if (mode == M_START) { startLoop(e, now); return; }
+  if (mode == M_NET) {
+    if (!ui.freeze) updateClock(now, false);        // the clock and the alarm go on
+    netLoop(e, now);
+    return;
+  }
   if (mode == M_MENU) {
     if (!ui.freeze) updateClock(now, false);        // the clock and the alarm go on
     if (ringing) menuClose(now);
@@ -794,6 +867,7 @@ void loop() {
   } else if (e == JOG_HOLD) { menuOpen(now); return; }
 
   if (curDirty && now - curChangedAt > 3000) { settings.set("cur", (long)cur); curDirty = false; }
+  dailySync(now);
 
   if (!ui.freeze) {
     uint32_t flipBefore = lastFlipAt;

@@ -9,8 +9,8 @@
 
 enum Page { P_MAIN, P_CITIES, P_CITY };
 enum MainItem {
-  MI_ALARM, MI_ALARMTIME, MI_ALARMDAYS, MI_ALARMVOL, MI_CITIES, MI_SOURCE, MI_DATE, MI_TIME,
-  MI_CLOCK, MI_SECONDS, MI_FLIPSOUND, MI_FLIPVOL, MI_BRIGHT, MI_NIGHT, MI_NFROM, MI_NTO, MI_NBRIGHT, MI_PHONE, MI_EXIT, MI_COUNT
+  MI_ALARM, MI_ALARMTIME, MI_ALARMDAYS, MI_ALARMVOL, MI_CITIES, MI_SOURCE, MI_SYNC, MI_DATE, MI_TIME,
+  MI_CLOCK, MI_SECONDS, MI_CARDS, MI_FLIPSOUND, MI_FLIPVOL, MI_BRIGHT, MI_NIGHT, MI_NFROM, MI_NTO, MI_NBRIGHT, MI_PHONE, MI_EXIT, MI_COUNT
 };
 enum CityItem { CI_ZONE, CI_FIRST, CI_REMOVE, CI_BACK, CI_COUNT };
 
@@ -47,6 +47,8 @@ void menuOpenAt(int item, uint32_t now) {
   mSel[P_MAIN] = item;
   mPos = item;
 }
+
+void menuOpenDate(uint32_t now) { menuOpenAt(MI_DATE, now); }
 
 void menuClose(uint32_t now) {
   mode = M_CLOCK;
@@ -242,6 +244,16 @@ static void mainRows() {
       case MI_CITIES:
         r.label = "Cities"; snprintf(t, 32, "%d", cfg.cities); r.more = true; break;
       case MI_SOURCE: r.label = "Time from"; strcpy(t, cfg.manual ? "BY HAND" : "INTERNET"); break;
+      case MI_SYNC: {
+        r.label = "Sync now"; r.more = true;
+        if (!lastSync) { strcpy(t, "NOT YET"); break; }
+        struct tm a, b;
+        localIn(cur, lastSync, a);
+        localIn(cur, time(nullptr), b);
+        if (a.tm_yday == b.tm_yday && a.tm_year == b.tm_year) snprintf(t, 32, "TODAY %02d:%02d", a.tm_hour, a.tm_min);
+        else snprintf(t, 32, "%d %s %02d:%02d", a.tm_mday, MON[a.tm_mon], a.tm_hour, a.tm_min);
+        break;
+      }
       case MI_DATE: {
         r.label = "Date";
         int d = e ? mVal[0] : tm.tm_mday, mo = e ? mVal[1] : tm.tm_mon, y = e ? mVal[2] : tm.tm_year + 1900;
@@ -270,6 +282,7 @@ static void mainRows() {
       }
       case MI_CLOCK: r.label = "Clock"; strcpy(t, cfg.h12 ? "12 HOUR" : "24 HOUR"); break;
       case MI_SECONDS: r.label = "Seconds"; strcpy(t, cfg.seconds ? "ON" : "OFF"); break;
+      case MI_CARDS: r.label = "Cards"; strcpy(t, cfg.cards ? "BLACK" : "WHITE"); break;
       case MI_FLIPSOUND:
         r.label = "Flip sound"; strcpy(t, SOUND_NAME[e ? mVal[0] : cfg.flipSound]);
         if (e) { r.editStart = 0; r.editLen = strlen(t); }
@@ -301,7 +314,7 @@ static void mainRows() {
         r.label = "Night brightness"; snprintf(t, 32, "%d%%", e ? mVal[0] : cfg.nightBright);
         if (e) { r.editStart = 0; r.editLen = strlen(t); }
         break;
-      case MI_PHONE: r.label = "Phone settings"; strcpy(t, "QR CODE"); r.more = true; break;
+      case MI_PHONE: r.label = "Phone settings"; strcpy(t, "CODE"); r.more = true; break;
       case MI_EXIT: r.label = "Back to the clock"; break;
     }
   }
@@ -348,6 +361,99 @@ static void oneCityRows() {
   mRows[CI_BACK].label = "Back";
 }
 
+// ── Wi-Fi from the menu: the phone page, or the time now ────────────────────
+// Joins the Wi-Fi (showing it, like the start screen), then shows the page's
+// code and address, or gets the time. Wi-Fi goes off again on the way out.
+enum NetJob { NJ_PHONE, NJ_SYNC };
+static NetJob   njJob = NJ_PHONE;
+static uint32_t njAt = 0, njDoneAt = 0, njFrameAt = 0;
+static bool     njQr = false;          // the library's code screen is up
+
+static void netStart(int job, uint32_t now) {
+  mode = M_NET;
+  njJob = (NetJob)job;
+  njAt = now;
+  njDoneAt = 0;
+  njQr = false;
+  wifiUp();
+  if (job == NJ_SYNC) {
+    if (cfg.manual) { cfg.manual = false; settings.set("source", 0L); }   // syncing means: the internet's time
+    restartNtp();
+  }
+  if (!wifiSaved()) settings.openSetup();      // nothing to join: a phone gives JogDeck the Wi-Fi
+}
+
+static void netEnd(uint32_t now) {
+  if (settings.setupOpen()) settings.closeSetup();
+  wifiDown();
+  menuOpenAt(njJob == NJ_PHONE ? MI_PHONE : MI_SYNC, now);
+}
+
+void netLoop(JogEvent e, uint32_t now) {
+  if (ringing) { wifiDown(); menuClose(now); return; }
+  bool online = settings.online(), setup = settings.setupOpen();
+  // the page's code and address (on the home Wi-Fi, or the setup network)
+  if ((njJob == NJ_PHONE && online) || setup) {
+    if (!njQr || settings.screenChanged()) { settings.drawScreen(); njQr = true; }
+    if (e == JOG_HOLD) settings.openSetup();                 // change the Wi-Fi
+    else if (e != JOG_NONE) netEnd(now);
+    else delay(5);
+    return;
+  }
+  njQr = false;
+  static const char *const PHONE_STEPS[2] = {"WI-FI", "PHONE PAGE"};
+  static const char *const SYNC_STEPS[2] = {"WI-FI", "TIME"};
+  uint32_t on = now - njAt;
+  if (njJob == NJ_SYNC && online && !njDoneAt && ntpSynced) njDoneAt = now;
+  if (njDoneAt && now - njDoneAt > 2000) { netEnd(now); return; }
+  bool timeStep = njJob == NJ_SYNC && online;
+  static uint32_t timeAt = 0;
+  static bool wasTime = false;
+  if (timeStep && !wasTime) timeAt = now;
+  wasTime = timeStep;
+  bool failed = timeStep ? (!njDoneAt && now - timeAt > TIME_MS) : on > JOIN_MS;
+  if (e == JOG_HOLD && !timeStep) { settings.openSetup(); return; }
+  if (e == JOG_CENTER || e == JOG_UP || e == JOG_DOWN) { netEnd(now); return; }
+
+  if (now - njFrameAt < 33) { delay(2); return; }
+  njFrameAt = now;
+  char main[48], detail[64];
+  StartView v = {0, failed, main, detail, nullptr, -1, now};
+  v.names = njJob == NJ_PHONE ? PHONE_STEPS : SYNC_STEPS;
+  v.steps = 2;
+  const char *net = settings.wifiName();
+  if (njDoneAt) {
+    struct tm tm;
+    localIn(cur, time(nullptr), tm);
+    v.step = 2;
+    snprintf(main, sizeof main, "Clock set");
+    snprintf(detail, sizeof detail, "%02d:%02d:%02d in %s", tm.tm_hour, tm.tm_min, tm.tm_sec, cfg.name[cur]);
+  } else if (timeStep && !failed) {
+    v.step = 1;
+    snprintf(main, sizeof main, "Getting the time");
+    snprintf(detail, sizeof detail, "on %s", net);
+    v.progress = (float)(now - timeAt) / TIME_MS;
+    v.keys = "PRESS cancel";
+  } else if (timeStep) {
+    v.step = 1;
+    snprintf(main, sizeof main, "No answer from the time server");
+    snprintf(detail, sizeof detail, "The Wi-Fi works; is the internet on?");
+    v.keys = "PRESS back";
+  } else if (!failed) {
+    snprintf(main, sizeof main, "Joining %s", net);
+    snprintf(detail, sizeof detail, "%lu s", (unsigned long)(on / 1000));
+    v.progress = (float)on / JOIN_MS;
+    v.keys = "PRESS cancel  HOLD change Wi-Fi";
+  } else {
+    bool seen = WiFi.status() != WL_NO_SSID_AVAIL;
+    snprintf(main, sizeof main, seen ? "Can't join %s" : "Can't find %s", net);
+    snprintf(detail, sizeof detail, seen ? "Is the password right? Still trying." : "Is it on and in range? Still trying.");
+    v.keys = "PRESS back  HOLD new Wi-Fi";
+  }
+  uiStart(fb, v);
+  JogDeck.display.flush();
+}
+
 // ── The wheel ───────────────────────────────────────────────────────────────
 static void back(uint32_t now) {
   if (mEditing) { cancelEdit(); return; }
@@ -370,9 +476,11 @@ static void press(uint32_t now) {
       case MI_SOURCE:  settings.set("source", cfg.manual ? 0L : 1L); break;
       case MI_CLOCK:   settings.set("clock", cfg.h12 ? 0L : 1L); break;
       case MI_SECONDS: settings.set("seconds", cfg.seconds ? 0L : 1L); break;
+      case MI_CARDS:   settings.set("cards", cfg.cards ? 0L : 1L); break;
       case MI_NIGHT:   settings.set("night", cfg.night ? 0L : 1L); break;
       case MI_CITIES:  mPage = P_CITIES; mSel[P_CITIES] = cur; mPos = cur; return;
-      case MI_PHONE:   enterSettings(); return;
+      case MI_PHONE:   netStart(NJ_PHONE, now); return;
+      case MI_SYNC:    netStart(NJ_SYNC, now); return;
       case MI_EXIT:    menuClose(now); return;
       default:         startEdit(s); return;
     }

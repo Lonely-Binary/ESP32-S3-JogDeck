@@ -23,6 +23,10 @@ class FlipUi {
   // alloc: where the cards go (PSRAM on the board). Returns false if out of memory.
   bool begin(void *(*alloc)(size_t));
 
+  // 0: white cards with black digits, 1: black cards with white digits
+  void theme(int t);
+  int  theme() const { return _theme; }
+
   // Six cards (HH MM SS) or four (HH MM). Changing it redraws without flipping.
   void setSeconds(bool on);
   bool seconds() const { return _six; }
@@ -59,9 +63,10 @@ class FlipUi {
     uint16_t dur = 0;
     float   fallPart = 0.8f;
   };
-  struct Size { int w, h, hinge; uint16_t *face[11]; uint8_t *mask; };
+  struct Size { int w, h, hinge; uint16_t *face[11]; uint8_t *mask; const uint8_t *digits; };
 
   bool  buildSize(Size &s, int w, int h, const uint8_t *digits, void *(*alloc)(size_t));
+  void  paintSize(Size &s);
   void  startFlip(int i, uint32_t at);
   float angle(const Card &c, uint32_t now, bool &done) const;
   void  drawCard(uint16_t *fb, int i, uint32_t now);
@@ -73,6 +78,7 @@ class FlipUi {
   Size    _small{}, _large{};
   Card    _card[6];
   bool    _six = true;
+  int     _theme = 0;
   uint8_t _landed = 0;
 
   char     _left[48] = "", _right[48] = "", _oldLeft[48] = "", _oldRight[48] = "";
@@ -119,5 +125,7 @@ struct StartView {
   const char *keys;             // what the wheel does now, e.g. "HOLD  CHANGE WI-FI"
   float progress;               // 0..1 for the bar, < 0 no bar
   uint32_t now;                 // for the pulse of the current step
+  const char *const *names = nullptr;   // the steps (nullptr: WI-FI, TIME, CLOCK)
+  int  steps = 3;
 };
 void uiStart(uint16_t *fb, const StartView &v);
