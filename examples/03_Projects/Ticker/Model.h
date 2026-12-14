@@ -30,10 +30,12 @@ struct Item {
   Chart    chart[3];        // D, W, M
 };
 
-enum Screen : uint8_t { S_TICKER, S_DETAIL, S_SETUP, S_JOINING, S_LOADING, S_EMPTY, S_MENU, S_INFO };
+enum Screen : uint8_t { S_TICKER, S_DETAIL, S_SETUP, S_START, S_BIG, S_EMPTY, S_MENU, S_INFO };
+enum ViewMode : uint8_t { V_SCROLL, V_ONE, V_TURNS };
+#define MENU_ROWS 6   // settings page, view, colours, update now, add Wi-Fi, back
 
 struct View {
-  Screen   screen = S_JOINING;
+  Screen   screen = S_START;
   uint32_t now = 0;              // millis()
   float    scroll = 0;           // ticker offset, pixels
   int      sel = 0;              // the item shown in detail
@@ -64,10 +66,26 @@ struct View {
   bool     chartSlow = false;    // the chart has been loading for too long
   int      stockEvery = 0;       // minutes between stock updates while open
   // the menu (hold in the ticker) and the settings address screen
-  int      menuSel = 0;          // 0 settings page, 1 colours, 2 back
+  int      menuSel = 0;          // a row of the menu, 0 .. MENU_ROWS - 1
   char     ip[24] = {0};         // "192.168.1.23"
   char     wifi[34] = {0};       // the network it is on
   char     infoTitle[24] = "SETTINGS PAGE";
+  bool     wifiSaved = false;    // a Wi-Fi is saved: setup only adds one
+  // starting up: Wi-Fi, then prices, step by step (like FlipClock)
+  int      startStep = 0;        // 0 Wi-Fi, 1 prices
+  bool     startFailed = false;  // this step did not work (yet): say why
+  float    startProgress = -1;   // 0..1 for the bar, < 0 no bar
+  char     startMain[40] = {0};  // "Joining Home"
+  char     startDetail[64] = {0};// "12 s", "Is it on and in range? Still trying."
+  char     startKeys[64] = {0};  // "PRESS retry  HOLD add Wi-Fi"
+  // one symbol filling the screen
+  ViewMode mode = V_SCROLL;
+  float    turnPart = -1;        // take turns: how far to the next one, 0..1
+  // brightness, changed with a press of the wheel
+  uint32_t brightUntil = 0;      // the brightness panel shows until then
+  int      brightPct = 80;       // the level being set
+  bool     brightNight = false;  // it is the night level being set
+  bool     offline = false;      // showing the prices saved before, no Wi-Fi
 };
 
 // Format a price into at most about 7 characters, as the design says.

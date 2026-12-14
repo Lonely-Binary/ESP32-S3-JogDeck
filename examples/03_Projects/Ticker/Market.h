@@ -40,4 +40,9 @@ namespace Market {
   int snapshot(Item *out, MarketStatus &status);
   // Network log lines, for the serial port
   void setLog(bool on);
+  // Prices saved before (no Wi-Fi now): items with the same code and no price
+  // yet take them, shown as of `when` (unix seconds)
+  void seed(const Item *saved, int n, int64_t when);
+  // Testing: act as if there were no Wi-Fi
+  void pause(bool on);
 }

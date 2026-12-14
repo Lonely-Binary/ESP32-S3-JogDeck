@@ -216,6 +216,20 @@ static void hhmm(int64_t t, char *out, int n) {
   snprintf(out, n, "%02d:%02d", tm.tm_hour, tm.tm_min);
 }
 
+// How long until the market opens: "12M", "3H 12M", "2D 4H". False when the
+// time is not known (no clock yet, or no opening time)
+static bool untilOpen(int64_t open, char *out, int n) {
+  time_t now = time(nullptr);
+  if (open <= 0 || now < 1700000000) return false;
+  long s = (long)(open - now);
+  if (s <= 0) { snprintf(out, n, "NOW"); return true; }
+  long m = (s + 59) / 60;
+  if (m < 60) snprintf(out, n, "%ldM", m);
+  else if (m < 24 * 60) snprintf(out, n, "%ldH %ldM", m / 60, m % 60);
+  else snprintf(out, n, "%ldD %ldH", m / 1440, (m % 1440) / 60);
+  return true;
+}
+
 // ── Ticker ────────────────────────────────────────────────────────────────────
 static void priceText(const Item &it, char *out, int n) {
   if (it.has) formatPrice(it.price, out, n);
@@ -229,6 +243,8 @@ int uiCellWidth(const Item &it, const View &v) {
   else if (it.closed) snprintf(pc, sizeof pc, "CLOSED");
   else formatPct(it.pct, pc, sizeof pc);
   float a = strlen(p) * 14.6f, b = (strlen(it.sym) + 1 + strlen(pc)) * 7.2f;
+  float c = it.has && it.closed ? 13 * 7.2f : 0;   // "OPENS 23H 59M"
+  if (c > a) a = c;
   int w = 16 + (int)ceilf(a > b ? a : b);
   if (isBig(it, v)) w += 8;
   return w;
@@ -285,22 +301,46 @@ static void cell(const Item &it, int idx, int cx, int w, const View &v) {
     if (ff == 0) pcol = INK;
   }
   text(FONT_26, p, cx + 8, 20, pcol, -1);
-  fill(cx + 8, 60, w - 18, 4, mc);
+  char u[16], o[24];
+  if (it.has && it.closed && untilOpen(it.nextOpen, u, sizeof u)) {   // closed: when it opens
+    snprintf(o, sizeof o, "OPENS %s", u);
+    text(FONT_12R, o, cx + 8, 56, DIM);
+  } else {
+    fill(cx + 8, 60, w - 18, 4, mc);
+  }
 }
 
+// When the prices were last good: "14:30" today, else "12 DEC" (or when the
+// clock is not set yet, as after starting with no Wi-Fi: the date too)
+static void lastText(int64_t t, char *out, int n) {
+  if (t <= 0) { snprintf(out, n, "--:--"); return; }
+  time_t tt = (time_t)t, now = time(nullptr);
+  struct tm a, b;
+  localtime_r(&tt, &a);
+  localtime_r(&now, &b);
+  static const char *mon[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+  bool today = now > 1700000000 && a.tm_yday == b.tm_yday && a.tm_year == b.tm_year;
+  if (today) snprintf(out, n, "%02d:%02d", a.tm_hour, a.tm_min);
+  else snprintf(out, n, "%d %s", a.tm_mday, mon[a.tm_mon]);
+}
+
+static int staleWidth(const View &v) { return v.online ? 92 : 108; }
+
 static void staleBlock(const View &v, bool haveData) {
-  fill(0, 0, 92, 76, AMBER);
-  char t[24], h[8];
+  int w = staleWidth(v);
+  fill(0, 0, w, 76, AMBER);
+  char t[24], h[12];
   if (haveData) {
-    text(FONT_24, "STALE", 8, 7, INK);
-    hhmm(v.lastOk, h, sizeof h);
+    text(FONT_24, v.online ? "STALE" : "OFFLINE", 8, 7, INK, -1);
+    lastText(v.lastOk, h, sizeof h);
     snprintf(t, sizeof t, "LAST %s", h);
     text(FONT_12, t, 8, 40, INK);
   } else {
     text(FONT_24, "NO", 8, 7, INK);
     text(FONT_12, "DATA YET", 8, 40, INK);
   }
-  if (v.retryIn > 0) snprintf(t, sizeof t, "RETRY %ds", v.retryIn);
+  if (!v.online) snprintf(t, sizeof t, "FINDING WI-FI");
+  else if (v.retryIn > 0) snprintf(t, sizeof t, "RETRY %ds", v.retryIn);
   else snprintf(t, sizeof t, "RETRYING");
   text(FONT_12, t, 8, 58, INK);
 }
@@ -325,9 +365,10 @@ static void drawTicker(const Item *items, int count, const View &v) {
   if (v.failed) {
     staleBlock(v, anyData);
     if (!anyData) {
-      text(FONT_12R, "Cannot reach the", 102, 20, DIM);
-      text(FONT_12R, "price servers.", 102, 34, DIM);
-      text(FONT_12, v.online ? "Check the internet" : "Wi-Fi is down", 102, 52, CYAN);
+      int x = staleWidth(v) + 10;
+      text(FONT_12R, "Cannot reach the", x, 20, DIM);
+      text(FONT_12R, "price servers.", x, 34, DIM);
+      text(FONT_12, v.online ? "Check the internet" : "Wi-Fi is down", x, 52, CYAN);
     }
   }
   if (v.updating) topScan(v, 262);
@@ -377,8 +418,8 @@ static void drawDetail(const Item *items, int count, const View &v) {
   const char *rn = it.stock && v.range == R_DAY ? "1D" : rangeNames[v.range];
   char h[8];
   if (v.failed && it.has) {
-    hhmm(v.lastOk, h, sizeof h);
-    snprintf(tag, sizeof tag, "STALE %s", h);
+    lastText(v.lastOk, h, sizeof h);
+    snprintf(tag, sizeof tag, "%s %s", v.online ? "STALE" : "OFFLINE", h);
     int tw = textWidth(FONT_12, tag);
     fill(x - 2, 4, tw + 5, 14, AMBER);
     text(FONT_12, tag, x, 5, INK);
@@ -410,8 +451,14 @@ static void drawDetail(const Item *items, int count, const View &v) {
   } else if (it.closed) {
     formatPct(it.pct, pc, sizeof pc);
     int w = text(FONT_12R, pc, 6, 59, DIM);
-    nextOpenText(it.nextOpen, ch, sizeof ch);
-    if (strcmp(ch, "CLOSED")) text(FONT_12R, ch, 6 + w + 7, 59, DIM);
+    char u[16];
+    if (untilOpen(it.nextOpen, u, sizeof u)) {
+      snprintf(ch, sizeof ch, "IN %s", u);
+      text(FONT_12R, ch, 6 + w + 7, 59, DIM);
+    } else {
+      nextOpenText(it.nextOpen, ch, sizeof ch);
+      if (strcmp(ch, "CLOSED")) text(FONT_12R, ch, 6 + w + 7, 59, DIM);
+    }
   } else {
     formatPct(it.pct, pc, sizeof pc);
     int tw = textWidth(FONT_12, pc);
@@ -485,7 +532,7 @@ static void drawSetup(const View &v) {
         if (v.qr[y * v.qrSize + x]) fill(off + x * m, off + y * m, m, m, BLACK);
   }
   fill(81, 4, 2, 68, AMBER);
-  text(FONT_24, "SET UP WI-FI", 90, 12, TEXT);
+  text(FONT_24, v.wifiSaved ? "ADD WI-FI" : "SET UP WI-FI", 90, 12, TEXT);
   text(FONT_12R, v.line1, 90, 46, DIM);
   text(FONT_12, v.line2, 90, 60, CYAN);
   icon(ICON_WIFI_OFF, 0, 267, 4);
@@ -506,17 +553,174 @@ static void drawMenu(const View &v) {
   fill(0, 0, SW, SH, BG);
   fill(6, 4, 2, 68, AMBER);
   text(FONT_24, "MENU", 16, 12, TEXT);
+  char n[8];
+  snprintf(n, sizeof n, "%d/%d", v.menuSel + 1, MENU_ROWS);
+  textRight(FONT_12, n, 124, 18, DIM);
   text(FONT_12R, "Up/down: pick", 16, 46, DIM);
   text(FONT_12R, "Press: choose", 16, 60, DIM);
   fill(131, 0, 1, 76, RULE);
-  const char *rows[3] = {"SETTINGS PAGE", v.redUp ? "COLORS: RED UP" : "COLORS: GREEN UP", "BACK"};
-  for (int i = 0; i < 3; i++) {
-    int y = 1 + 25 * i;
+  static const char *modes[] = {"VIEW: SCROLL", "VIEW: ONE BIG", "VIEW: TAKE TURNS"};
+  const char *rows[MENU_ROWS] = {"SETTINGS PAGE", modes[v.mode], v.redUp ? "COLORS: RED UP" : "COLORS: GREEN UP",
+                                 "UPDATE NOW", "ADD WI-FI", "BACK"};
+  int first = v.menuSel - 1;               // three rows in view, the chosen one in the middle
+  if (first < 0) first = 0;
+  if (first > MENU_ROWS - 3) first = MENU_ROWS - 3;
+  for (int r = 0; r < 3; r++) {
+    int i = first + r, y = 1 + 25 * r;
     bool on = i == v.menuSel;
     if (on) fill(132, y, 152, 24, CYAN);
-    else if (i) fill(132, y - 1, 152, 1, RULE);
-    text(FONT_12, rows[i], 142, y + 6, on ? BG : (i == 1 ? (v.redUp ? RED : GREEN) : TEXT));
+    else if (r) fill(132, y - 1, 152, 1, RULE);
+    uint16_t c = i == 2 ? (v.redUp ? RED : GREEN) : TEXT;
+    text(FONT_12, rows[i], 142, y + 6, on ? BG : c);
   }
+  // more rows above or below: a small mark by the edge
+  if (first > 0) fill(278, 2, 4, 2, DIM);
+  if (first < MENU_ROWS - 3) fill(278, 72, 4, 2, DIM);
+}
+
+// ── Starting up: Wi-Fi, then prices, each step saying what it does ───────────
+static void drawStart(const View &v) {
+  fill(0, 0, 262, 76, BG);
+  static const char *names[3] = {"WI-FI", "PRICES", "TICKER"};
+  const int xs[3] = {8, 94, 186};
+  for (int i = 0; i < 3; i++) {
+    bool done = i < v.startStep, cur = i == v.startStep;
+    uint16_t c = done ? CYAN : cur ? (v.startFailed ? AMBER : TEXT) : DIM;
+    // the mark: filled when done; while it is the step, it breathes
+    if (done) fill(xs[i], 6, 7, 7, CYAN);
+    else if (cur) {
+      uint8_t a = v.startFailed ? 255 : (uint8_t)(110 + 145 * (0.5f + 0.5f * sinf(v.now * 0.008f)));
+      for (int yy = 0; yy < 7; yy++)
+        for (int xx = 0; xx < 7; xx++) blend(xs[i] + xx, 6 + yy, v.startFailed ? AMBER : CYAN, a);
+    } else {
+      fill(xs[i], 6, 7, 1, DIM); fill(xs[i], 12, 7, 1, DIM);
+      fill(xs[i], 6, 1, 7, DIM); fill(xs[i] + 6, 6, 1, 7, DIM);
+    }
+    int w = text(FONT_12, names[i], xs[i] + 11, 4, c);
+    if (i < 2) fill(xs[i] + 15 + w, 9, xs[i + 1] - xs[i] - 19 - w, 1, done ? CYAN : RULE);
+  }
+  // the message: big when it fits
+  uint16_t mc = v.startFailed ? AMBER : TEXT;
+  if (textWidth(FONT_24, v.startMain, -1) <= 250) text(FONT_24, v.startMain, 8, 18, mc, -1);
+  else text(FONT_12, v.startMain, 8, 26, mc);
+  if (v.startProgress >= 0) {
+    fill(8, 45, 246, 2, RULE);
+    float p = v.startProgress > 1 ? 1 : v.startProgress;
+    fill(8, 45, (int)(246 * p), 2, CYAN);
+  }
+  text(FONT_12R, v.startDetail, 8, 49, MUTE);
+  // what the wheel does now: key names in cyan, what they do in grey
+  int x = 8;
+  const char *p = v.startKeys;
+  char word[24];
+  while (*p) {
+    int n = 0;
+    while (p[n] && p[n] != ' ' && n < 23) n++;
+    memcpy(word, p, n);
+    word[n] = 0;
+    bool key = !strcmp(word, "PRESS") || !strcmp(word, "HOLD") || !strcmp(word, "UP") || !strcmp(word, "DOWN");
+    x += key ? text(FONT_12, word, x, 63, CYAN) : text(FONT_12R, word, x, 63, TEXT);
+    p += n;
+    int sp = 0;
+    while (*p == ' ') { sp++; p++; }
+    x += sp == 0 ? 0 : sp == 1 ? 5 : 12;   // "KEY what", then a wider gap
+  }
+}
+
+// ── One symbol filling the screen ─────────────────────────────────────────────
+static void drawBig(const Item *items, int count, const View &v) {
+  fill(0, 0, 262, 76, BG);
+  const Item &it = items[v.sel < count ? v.sel : 0];
+  bool big = isBig(it, v);
+  bool muted = it.closed || v.failed || !it.has;
+  uint16_t mc = it.has && !it.closed ? moveColour(v, it.change) : DIM;
+  if (big) {
+    fill(0, 0, 262, 76, moveBg(v, it.change));
+    fill(0, 0, 262, 2, mc);
+  }
+  int x = 8 + text(FONT_12, it.sym, 8, 4, AMBER) + 8;
+  // the tag next to the code, like the detail view's
+  char tag[24], h[12];
+  if (v.failed && it.has) {
+    lastText(v.lastOk, h, sizeof h);
+    snprintf(tag, sizeof tag, "%s %s", v.online ? "STALE" : "OFFLINE", h);
+    int tw = textWidth(FONT_12, tag);
+    fill(x - 2, 3, tw + 5, 14, AMBER);
+    text(FONT_12, tag, x, 4, INK);
+  } else if (big) {
+    int tw = textWidth(FONT_12, "BIG MOVE");
+    fill(x - 2, 3, tw + 5, 14, AMBER);
+    text(FONT_12, "BIG MOVE", x, 4, INK);
+  } else if (it.closed) {
+    text(FONT_12, "CLOSED", x, 4, DIM);
+  } else if (it.has) {
+    if (it.stock && v.stockEvery > 0) snprintf(tag, sizeof tag, "EVERY %d MIN", v.stockEvery);
+    else snprintf(tag, sizeof tag, "24H %s", it.stock ? "" : v.currency);
+    text(FONT_12, tag, x, 4, DIM);
+  }
+  char n[8];
+  snprintf(n, sizeof n, "%d/%d", (v.sel < count ? v.sel : 0) + 1, count);
+  textRight(FONT_12, n, 254, 4, DIM);
+
+  // the price, as big as fits
+  char p[24];
+  priceText(it, p, sizeof p);
+  const TFont *f = &FONT_54;
+  int sp = -2, top = 9;
+  if (textWidth(*f, p, sp) > 246) sp = -4;
+  if (textWidth(*f, p, sp) > 246) { f = &FONT_28; sp = -1; top = 22; }
+  int pw = textWidth(*f, p, sp);
+  int ff = flashFrame(v, v.sel);
+  uint16_t pcol = muted ? MUTE : TEXT;
+  if (ff >= 0 && ff < 3) {
+    fill(4, top + 6, pw + 8, f->base - 4, flashTable(v, v.flashDir[v.sel])[ff]);
+    if (ff == 0) pcol = INK;
+  }
+  text(*f, p, 8, top, pcol, sp);
+
+  // the move, under it
+  char pc[16], ch[24];
+  if (!it.has) {
+    text(FONT_12R, it.err[0] ? it.err : "WAITING", 8, 61, DIM);
+  } else if (it.closed) {
+    formatPct(it.pct, pc, sizeof pc);
+    int w = text(FONT_12R, pc, 8, 61, DIM);
+    nextOpenText(it.nextOpen, ch, sizeof ch);
+    char u[16], o[32];
+    if (untilOpen(it.nextOpen, u, sizeof u)) {   // "OPENS IN 3H 12M", and the day and time on the right
+      snprintf(o, sizeof o, "OPENS IN %s", u);
+      text(FONT_12, o, 8 + w + 8, 61, TEXT);
+      if (strcmp(ch, "CLOSED")) textRight(FONT_12R, ch, 254, 61, DIM);
+    } else if (strcmp(ch, "CLOSED")) {
+      snprintf(o, sizeof o, "OPENS %s", ch);
+      text(FONT_12R, o, 8 + w + 8, 61, DIM);
+    }
+  } else {
+    formatPct(it.pct, pc, sizeof pc);
+    int tw = textWidth(FONT_12, pc);
+    fill(8, 60, tw + 22, 14, mc);
+    icon(it.change < 0 ? ICON_ARROW_DOWN : ICON_ARROW_UP, 0, 12, 64);
+    text(FONT_12, pc, 24, 61, INK);
+    formatChange(it.change, it.price, ch, sizeof ch);
+    text(FONT_12R, ch, 8 + tw + 22 + 6, 61, MUTE);
+  }
+  // take turns: a thin line growing towards the next one
+  if (v.turnPart >= 0) fill(0, 75, (int)(261 * (v.turnPart > 1 ? 1 : v.turnPart)), 1, RULE);
+  if (v.updating) topScan(v, 262);
+}
+
+// ── Brightness: a press of the wheel, then up / down ──────────────────────────
+static void brightPanel(const View &v) {
+  fill(140, 0, 122, 76, BG);
+  fill(140, 0, 1, 76, RULE);
+  text(FONT_12, v.brightNight ? "NIGHT LIGHT" : "BRIGHTNESS", 148, 5, DIM);
+  char t[8];
+  if (v.brightPct <= 0) snprintf(t, sizeof t, "OFF");
+  else snprintf(t, sizeof t, "%d%%", v.brightPct);
+  text(FONT_24, t, 148, 20, v.brightPct <= 0 ? AMBER : TEXT);
+  for (int i = 0; i < 10; i++)              // ten steps of 10 %
+    fill(148 + i * 11, 52, 9, 6, i < (v.brightPct + 5) / 10 ? CYAN : RULE);
+  text(FONT_12R, "Up/down. 0 = off", 148, 62, DIM);
 }
 
 // Where the settings page is: the code to scan, the address and the name
@@ -543,23 +747,26 @@ static void drawInfo(const View &v) {
 void uiDraw(uint16_t *frame, const Item *items, int count, const View &v) {
   fb = frame;
   clipX0 = 0; clipX1 = SW;
-  char l[40];
   switch (v.screen) {
     case S_SETUP: drawSetup(v); break;
-    case S_JOINING: drawMessage(v, "JOINING WI-FI", "To pick another network, hold", "the wheel in while it starts"); break;
-    case S_EMPTY: drawMessage(v, "NO SYMBOLS", "Add them on the settings page:", v.address); break;
-    case S_LOADING:
-      snprintf(l, sizeof l, "Fetching %d symbol%s", v.symbols, v.symbols == 1 ? "" : "s");
-      drawMessage(v, "LOADING PRICES", l, v.address);
-      if (v.updating) topScan(v, 262);
+    case S_START:
+      drawStart(v);
+      rightRail(v);
       break;
+    case S_EMPTY: drawMessage(v, "NO SYMBOLS", "Add them on the settings page:", v.address); break;
     case S_DETAIL: drawDetail(items, count, v); break;
     case S_MENU: drawMenu(v); break;
     case S_INFO: drawInfo(v); break;
+    case S_BIG:
+      drawBig(items, count, v);
+      rightRail(v);
+      if ((int32_t)(v.brightUntil - v.now) > 0) brightPanel(v);
+      break;
     default:
       drawTicker(items, count, v);
       rightRail(v);
       if ((int32_t)(v.hintUntil - v.now) > 0) colourHint(v);
+      if ((int32_t)(v.brightUntil - v.now) > 0) brightPanel(v);
       break;
   }
 }

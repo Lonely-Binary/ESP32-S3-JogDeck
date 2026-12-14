@@ -20,6 +20,7 @@ fonts = [
     ("FONT_24",  800, 24, 26, ASCII),   # titles: SET UP WI-FI, STALE
     ("FONT_26",  800, 26, 28, PRICE),   # prices in the ticker
     ("FONT_28",  800, 28, 32, PRICE),   # the price in the detail view
+    ("FONT_54",  800, 54, 58, PRICE),   # one price filling the screen
 ]
 
 out = []
