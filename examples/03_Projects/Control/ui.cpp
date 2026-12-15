@@ -308,14 +308,25 @@ float uiPickPos(const UiState &s, uint32_t now) {
   return s.pickFrom + (s.pickTo - s.pickFrom) * easeOut((now - s.pickAt) / 180.0f);
 }
 
+// The APPS card: light grey, with four small squares for an icon
+static const uint32_t APPS_CARD = 0xD8D8DC;
+static void appsIcon(int x, int y, int w, int h) {
+  int sq = w >= 56 ? 12 : 8, gap = w >= 56 ? 6 : 4, size = 2 * sq + gap;
+  int x0 = x + (w - size) / 2, y0 = y + (h - size) / 2;
+  for (int j = 0; j < 2; j++)
+    for (int i = 0; i < 2; i++) fill(x0 + i * (sq + gap), y0 + j * (sq + gap), sq, sq, INK);
+}
+
 static bool drawPicker(UiState &s, uint32_t now) {
-  const ModeInfo &m = MODES[s.pick];
+  bool apps = s.pick == PICK_APPS;
+  const char *name = apps ? "APPS" : MODES[s.pick].name;
   fill(0, 0, UI_W, UI_H, BG);
   // the cards start at x = 116: a long name drops to the smaller type, on the same baseline
-  if (textWidth(FontTitle, m.name) <= 104) text(FontTitle, m.name, 6, 8, WHITE);
-  else text(FontWord, m.name, 6, 8 + FontTitle.baseline - FontWord.baseline, WHITE);
+  if (textWidth(FontTitle, name) <= 104) text(FontTitle, name, 6, 8, WHITE);
+  else text(FontWord, name, 6, 8 + FontTitle.baseline - FontWord.baseline, WHITE);
   char line[24];
-  snprintf(line, sizeof line, "MODE %d / %d", s.pick + 1, MODE_COUNT);
+  if (apps) snprintf(line, sizeof line, "OVER WI-FI");
+  else snprintf(line, sizeof line, "MODE %d / %d", s.pick + 1, MODE_COUNT);
   text(FontSmall, line, 6, 46, GREY);
 
   float k = easeOut((now - s.pickAt) / 180.0f);
@@ -324,29 +335,30 @@ static bool drawPicker(UiState &s, uint32_t now) {
   bool moving = k < 1 || enter > 0;
 
   // farthest first, so the chosen card is on top
-  float ds[MODE_COUNT];
-  int order[MODE_COUNT];
-  for (int i = 0; i < MODE_COUNT; i++) {
+  float ds[PICK_COUNT];
+  int order[PICK_COUNT];
+  for (int i = 0; i < PICK_COUNT; i++) {
     float d = i - p;
-    while (d < -2.5f) d += MODE_COUNT;
-    while (d >= 2.5f) d -= MODE_COUNT;
+    while (d < -2.5f) d += PICK_COUNT;
+    while (d >= 2.5f) d -= PICK_COUNT;
     ds[i] = d + enter;
     order[i] = i;
   }
-  for (int i = 0; i < MODE_COUNT; i++)
-    for (int j = i + 1; j < MODE_COUNT; j++) {
+  for (int i = 0; i < PICK_COUNT; i++)
+    for (int j = i + 1; j < PICK_COUNT; j++) {
       float ai = ds[order[i]] < 0 ? -ds[order[i]] : ds[order[i]];
       float aj = ds[order[j]] < 0 ? -ds[order[j]] : ds[order[j]];
       if (aj > ai) { int t = order[i]; order[i] = order[j]; order[j] = t; }
     }
-  for (int n = 0; n < MODE_COUNT; n++) {
+  for (int n = 0; n < PICK_COUNT; n++) {
     int i = order[n];
     Card c = cardAt(ds[i]);
     if (c.w < 1 || c.a <= 0) continue;
-    uint32_t col = mix(BG, MODES[i].color, (int)(c.a * 256));
+    uint32_t col = mix(BG, i == PICK_APPS ? APPS_CARD : MODES[i].color, (int)(c.a * 256));
     int x = (int)(c.x + .5f), y = (int)(c.y + .5f), w = (int)(c.w + .5f), h = (int)(c.h + .5f);
     fill(x, y, w, h, col);
-    if (w >= 30) {
+    if (w >= 30 && i == PICK_APPS) appsIcon(x, y, w, h);
+    else if (w >= 30) {
       const UiIcon &ic = w >= 56 ? *MODES[i].icon : *MODES[i].iconSmall;
       icon(ic, x + (w - ic.w) / 2, y + (h - ic.h) / 2, INK);
     }

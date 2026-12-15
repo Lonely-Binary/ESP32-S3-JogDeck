@@ -10,7 +10,7 @@
 enum Page { P_MAIN, P_CITIES, P_CITY };
 enum MainItem {
   MI_ALARM, MI_ALARMTIME, MI_ALARMDAYS, MI_ALARMVOL, MI_CITIES, MI_SOURCE, MI_SYNC, MI_DATE, MI_TIME,
-  MI_CLOCK, MI_SECONDS, MI_CARDS, MI_FLIPSOUND, MI_FLIPVOL, MI_BRIGHT, MI_NIGHT, MI_NFROM, MI_NTO, MI_NBRIGHT, MI_PHONE, MI_EXIT, MI_COUNT
+  MI_CLOCK, MI_SECONDS, MI_CARDS, MI_FLIPSOUND, MI_FLIPVOL, MI_BRIGHT, MI_NIGHT, MI_NFROM, MI_NTO, MI_NBRIGHT, MI_PHONE, MI_APPS, MI_EXIT, MI_COUNT
 };
 enum CityItem { CI_ZONE, CI_FIRST, CI_REMOVE, CI_BACK, CI_COUNT };
 
@@ -315,6 +315,10 @@ static void mainRows() {
         if (e) { r.editStart = 0; r.editLen = strlen(t); }
         break;
       case MI_PHONE: r.label = "Phone settings"; strcpy(t, "CODE"); r.more = true; break;
+      case MI_APPS:
+        r.label = "Apps"; r.more = true;
+        if (JogDeckApps.updateAvailable()) snprintf(t, 32, "NEW %s", JogDeckApps.latest());
+        break;
       case MI_EXIT: r.label = "Back to the clock"; break;
     }
   }
@@ -454,6 +458,24 @@ void netLoop(JogEvent e, uint32_t now) {
   JogDeck.display.flush();
 }
 
+// ── Apps: update FlipClock, or install another project ──────────────────────
+// The library's own screen; it joins Wi-Fi if needed and turns it off again.
+// Installing restarts JogDeck; otherwise it comes back here, wheel let go.
+static void openApps() {
+  JogDeckApps.open();
+  uint32_t now = millis();
+  mTouched = now;                    // the 30 s close counts from now, not from before
+  mFrameAt = now;
+  mPos = mSel[P_MAIN];
+  mEditing = false;
+  mDirty = true;                     // the Apps screen drew over everything
+  brightNow = -1;
+  lastCity = -1;
+  lastSec = -1;                      // the clock went on meanwhile
+  simCount = 0;                      // drop serial-debug wheel moves queued meanwhile
+  simHeld = 0;
+}
+
 // ── The wheel ───────────────────────────────────────────────────────────────
 static void back(uint32_t now) {
   if (mEditing) { cancelEdit(); return; }
@@ -480,6 +502,7 @@ static void press(uint32_t now) {
       case MI_NIGHT:   settings.set("night", cfg.night ? 0L : 1L); break;
       case MI_CITIES:  mPage = P_CITIES; mSel[P_CITIES] = cur; mPos = cur; return;
       case MI_PHONE:   netStart(NJ_PHONE, now); return;
+      case MI_APPS:    openApps(); return;
       case MI_SYNC:    netStart(NJ_SYNC, now); return;
       case MI_EXIT:    menuClose(now); return;
       default:         startEdit(s); return;

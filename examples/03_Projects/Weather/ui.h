@@ -45,7 +45,7 @@ struct Weather {
 // ── What is on screen ───────────────────────────────────────────────────────
 enum Screen : uint8_t {
   S_PAGES,      // now / 24 h / 7 days / details
-  S_MENU,       // cities, units, settings (hold the wheel)
+  S_MENU,       // cities, units, settings, apps (hold the wheel)
   S_SETUP,      // no Wi-Fi yet: code + two lines
   S_SETTINGS,   // the settings page on the home Wi-Fi: code + address
   S_BOOT,       // no data yet: connecting, finding the city, loading
@@ -75,7 +75,7 @@ struct UiState {
   uint32_t statusAt = 0;
   int16_t  nowMinutes = -1;       // local time at the place, for the hour labels
 
-  uint8_t  menuIdx = 0;           // cities, then UNITS, then SETTINGS
+  uint8_t  menuIdx = 0;           // cities, then UNITS, SETTINGS, APPS
 
   // S_SETUP / S_SETTINGS / S_BOOT / S_NODATA
   char     line1[40] = {0}, line2[48] = {0}, line3[48] = {0};
@@ -89,8 +89,8 @@ struct UiState {
 void uiRender(uint16_t *fb, const UiState &s, uint32_t ms);
 // True while something on screen moves (icon frames, slide, dots).
 bool uiAnimating(const UiState &s, uint32_t ms);
-// Menu: how many items, and the index of UNITS and SETTINGS
-inline uint8_t uiMenuCount(const UiState &s) { return s.cities + 2; }
+// Menu: how many items. The cities, then UNITS (s.cities), SETTINGS (s.cities + 1), APPS (s.cities + 2)
+inline uint8_t uiMenuCount(const UiState &s) { return s.cities + 3; }
 
 // Helpers the firmware uses too
 uint8_t     uiCondOf(uint8_t wmo);

@@ -9,7 +9,9 @@
 //   hold DOWN    reel in: the fish comes closer, the line gets tighter
 //   let go       the line slowly eases off
 //   hold UP      give line: it eases off fast, but the fish swims away
-//   UP / DOWN    on the title: your fish book
+//   UP / DOWN    on the title: your fish book. Its last page is APPS: press
+//                there to update this game or install another over Wi-Fi
+//                (hold there to come back)
 //
 // The line breaks if it gets too tight, and the fish is gone if it gets too
 // far away or the line stays slack too long. Watch the line, the rod and the
@@ -18,7 +20,7 @@
 //
 // The pictures come from art/make_assets.py, which writes assets.h.
 
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <Preferences.h>
@@ -325,6 +327,8 @@ bool lostSnap = false;
 const char *lostWhy = "";
 bool newRecord = false;
 int bookPage = 0;
+#define BOOK_APPS  8                // the page after the eight fish: the Apps screen
+#define BOOK_PAGES 9
 
 int pickFish(float distance) {
   uint8_t tod = todNow();
@@ -628,13 +632,17 @@ void makeRays() {
       rayAngle[y * 150 + x] = (uint8_t)((atan2f(y - 38, (x - 70) * 0.6f) + 3.1416f) * 128 / 3.1416f);
 }
 
-void drawRaysAndFish(const Sprite &s, bool silhouetteOnly, uint16_t rayColor) {
+void drawRays(uint16_t rayColor) {
   uint8_t turn = now / 45;
   for (int y = 0; y < SH; y++)
     for (int x = 0; x < 150; x++) {
       uint8_t a = rayAngle[y * 150 + x] + turn;
       if ((a & 31) < 12 && ((x + y) & 1)) pblend(x, y, rayColor, 9);
     }
+}
+
+void drawRaysAndFish(const Sprite &s, bool silhouetteOnly, uint16_t rayColor) {
+  drawRays(rayColor);
   int x = 70 - s.w / 2, y = 38 - s.h / 2;
   if (silhouetteOnly) sprite(FISH_SIL[bookPage], x, y);
   else sprite(s, x, y);
@@ -714,7 +722,26 @@ void drawLost(float dt) {
   if (inState() > 1200) drawPressBox(true);
 }
 
+// The book's last page: the way to the Apps screen
+void drawBookApps() {
+  drawScenery(now, false);
+  drawRays(C(0xB4E2FF));
+  int tx = 132;
+  text("APPS", tx, 6, NAME);
+  TextStyle s = SMALL;
+  s.color = K_YELLOW;
+  text("UPDATE THIS", tx, 28, s);
+  s.color = K_WHITE;
+  text("OR GET ANOTHER", tx, 46, s);
+  s.color = pal[S_GLINT];
+  text("WI-FI", 264 - textWidth("WI-FI", 1, 2), 60, s);
+  hint(H_UP, "");
+  hint(H_PRESS, "OPEN");
+  hint(H_DOWN, "");
+}
+
 void drawBook() {
+  if (bookPage == BOOK_APPS) { drawBookApps(); return; }
   drawScenery(now, false);
   bool have = caught[bookPage] > 0;
   drawRaysAndFish(FISH_CARD[bookPage], !have, C(0xB4E2FF));
@@ -860,6 +887,25 @@ void fightStep(float dt) {
 #include "autoplay.h"
 #endif
 #include "debug.h"
+
+// The Apps screen draws on the display itself and waits for the wheel. When it
+// comes back: the title, with the wheel, sound and moving things reset.
+void openApps() {
+  JogDeckApps.open();                  // installing restarts JogDeck instead
+  sfxStop();
+  sfxBusyUntil = 0;
+  for (auto &d : drops) d.life = 0;
+  for (auto &r : rings) r.age = 0;
+  btnUp = Button{JOG_UP};
+  btnDown = Button{JOG_DOWN};
+  btnPress = Button{JOG_CENTER};
+  inputLocked = true;                  // nothing counts until the wheel is let go
+  now = millis();
+  bookPage = 0;
+  buildScenery(todNow(), 0);
+  go(TITLE);
+  JogDeck.stayAwake();
+}
 
 // ── Main ────────────────────────────────────────────────────────────────────
 void setup() {
@@ -1053,12 +1099,18 @@ void loop() {
     case BOOK:
       buildScenery(todNow(), 2);
       if (btnUp.pressed) {
-        bookPage = (bookPage + 7) % 8;
+        bookPage = (bookPage + BOOK_PAGES - 1) % BOOK_PAGES;
         sfxMenu();
       }
       if (btnDown.pressed) {
-        bookPage = (bookPage + 1) % 8;
+        bookPage = (bookPage + 1) % BOOK_PAGES;
         sfxMenu();
+      }
+      if (btnPress.pressed && bookPage == BOOK_APPS) {
+        sfxMenu();
+        openApps();
+        drawTitle(dt);
+        break;
       }
       if (btnPress.pressed) {
         sfxMenu();

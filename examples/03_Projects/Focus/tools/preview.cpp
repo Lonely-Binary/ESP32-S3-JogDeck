@@ -65,6 +65,11 @@ int main(int argc, char **argv) {
   v = base(); v.screen = SCR_RUN; v.rounds = 6; v.round = 3; drawView(buf, v); save(dir, "19-focus-6-rounds");
   v = base(); v.screen = SCR_RUN; v.hold = 500; drawView(buf, v); save(dir, "20-long-press");
   v = base(); v.screen = SCR_BRKDONE; v.phase = PH_LONG; v.mins = 30; drawView(buf, v); save(dir, "21-long-break-over");
-  printf("wrote 21 screens to %s\n", dir.c_str());
+  v = base(); v.screen = SCR_APPS; drawView(buf, v); save(dir, "22-apps");
+  v = base(); v.screen = SCR_APPS; v.t = 3000; drawView(buf, v); save(dir, "23-apps-hint");
+  v = base(); v.screen = SCR_SETUP; v.msg1 = "http://jogdeck.local"; v.msg2 = "192.168.1.23"; v.t = 3000; drawView(buf, v);
+  for (int y = QR_Y; y < QR_Y + QR_SIZE; y++) for (int x = QR_X; x < QR_X + QR_SIZE; x++) buf[y * SW + x] = 0xC618;
+  save(dir, "24-settings-apps-hint");
+  printf("wrote 24 screens to %s\n", dir.c_str());
   return 0;
 }

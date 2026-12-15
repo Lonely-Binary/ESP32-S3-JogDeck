@@ -19,6 +19,7 @@ enum Mode {
     MODE_LOW,        // playing, with a low battery
     MODE_NIGHT,      // nobody has touched it for a while
     MODE_SETUP,      // no Wi-Fi: scan the code to set it up
+    MODE_APPS,       // APPS (hold on the settings address): press to update or install
 };
 
 struct View {

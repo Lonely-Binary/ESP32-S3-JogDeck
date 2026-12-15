@@ -42,12 +42,12 @@ The hardware guide (board settings, library calls, rules) is https://lonely-bina
 
 Where things are in Control:
 - Control.ino: which key each mode sends (send(), key(), mediaKey()), what the wheel does on each screen
-  (wheel()), the mode picker and the settings page, the timings (STANDBY_AFTER, PICKER_TIMEOUT, sleep),
+  (wheel()), the mode picker, APPS (openApps()) and the settings page, the timings (STANDBY_AFTER, PICKER_TIMEOUT, sleep),
   the RGB light colour of each mode (GLOW), the settings-page fields, and the serial debug commands.
   Keys go over USB (USBHIDKeyboard, USBHIDConsumerControl, USBHIDMouse) or Bluetooth.
 - ui.h / ui.cpp: every screen, drawn into the 284x76 framebuffer: the modes (enum Mode) and their table
   MODES (name, hint line, colours, icons, the word shown for UP / DOWN / press), the colour-block
-  animation, the mode picker, and the PAIRING, OFFLINE, BATTERY LOW, SETUP and standby screens.
+  animation, the mode picker (its last card is APPS), and the PAIRING, OFFLINE, BATTERY LOW, SETUP and standby screens.
 - ble_hid.h / ble_hid.cpp: the Bluetooth keyboard, media keys and mouse wheel (bleKey, bleMedia,
   bleWheel), pairing and reconnecting, and a fix for the ESP32 BLE library.
 - assets.h: the fonts and icons as 4-bit bitmaps, made by tools/make_assets.py, do not edit by hand.
@@ -93,6 +93,7 @@ My change: <describe it here>
 
 - **Each push**: the colour block bites out to the left and shows +1, -1 or what it did (NEXT, MUTE, TOP...), the second line counts the pushes, and the RGB light on the board blinks in the mode's colour.
 - **Mode picker** (hold): UP / DOWN move along the row of colour cards, press chooses. Hold again for the settings page. Untouched for 8 seconds, it closes by itself.
+- **APPS** (the grey card after SLIDES in the picker): update Control, or install another JogDeck project, over Wi-Fi. The first time, it shows a code to set up Wi-Fi. Hold to come back; Wi-Fi goes off again. Bluetooth stays on meanwhile: a paired computer stays connected, or finds JogDeck again by itself.
 - **No computer yet**: the screen says **PAIRING** (look for "JogDeck") or **SEARCHING** (for the computer it knows). UP, DOWN and press do nothing until a computer is there; hold still opens the picker. When one connects, **USB** or **BLUETOOTH CONNECTED** shows for a moment.
 - **Standby**: 30 seconds untouched, the screen dims to the mode's name and a thin colour edge. The first touch only wakes it; it sends nothing.
 - **Sleep**: on battery and untouched for 5 minutes (set on the settings page), it switches off. Push UP or press to wake it; Bluetooth reconnects in a second or two. It never sleeps while a USB computer or a charger is plugged in.

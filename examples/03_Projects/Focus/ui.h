@@ -22,6 +22,7 @@ enum Screen : uint8_t {
   SCR_BATTERY,    // low battery, or charging
   SCR_SETUP,      // settings page: QR code and address
   SCR_WIFI,       // joining Wi-Fi / setting the clock
+  SCR_APPS,       // APPS: press to update Focus or install another project
 };
 
 enum Phase : uint8_t { PH_FOCUS, PH_BREAK, PH_LONG };

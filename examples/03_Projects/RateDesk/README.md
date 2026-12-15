@@ -118,6 +118,7 @@ Each currency keeps its own period, amount and way round: AUD can be on 10Y with
 | UP COLOR | RED UP (red is up, green is down, as in China) or GREEN UP |
 | UPDATE NOW | fetch the newest rate now (it shows the date it has) |
 | PHONE SETTINGS | Wi-Fi on, the code to scan and the address of the settings page. Hold goes back (and Wi-Fi off). With no Wi-Fi, hold opens `JogDeck-XXXX` to add one |
+| APPS | update RateDesk, or install another JogDeck project, over Wi-Fi (joins Wi-Fi if needed, off again after). UP / DOWN to look, press to install, hold to come back |
 
 - The light on the back, very dim: the up colour on an up day, the down colour on a down day; amber, breathing, while an alert rings. Switch it off on the settings page.
 - After a minute untouched, a thin highlight drifts across the flags every 8 seconds.

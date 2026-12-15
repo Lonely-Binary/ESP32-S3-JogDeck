@@ -45,7 +45,7 @@ The hardware guide (board settings, library calls, rules) is https://lonely-bina
 
 Where things are in Oracle:
 - Oracle.ino: setup and loop, the settings page fields (declareSettings / applySettings), the SETTINGS
-  screen, the wheel (handleWheel / event), the light on the back (ambient), sleep after 10 minutes,
+  screen, APPS (openApps), the wheel (handleWheel / event), the light on the back (ambient), sleep after 10 minutes,
   serial debug commands.
 - oracle_game.h: the state machine (plain C++). Lists (MAX_LISTS 12, MAX_ITEMS 12, ITEM_LEN 12 letters),
   the menu, the phases, the spin speed (VMAX_ITEMS) and how long it takes to land (release():
@@ -93,9 +93,10 @@ My change: <describe it here>
 |---|---|
 | UP or DOWN | spin. Hold it longer for more lamps (up to three): a longer, slower landing |
 | press | spin; while it slows down: land sooner. After the answer: spin again |
-| hold | the menu: your lists, the built-in lists, TAROT, FORTUNE, SETTINGS |
+| hold | the menu: your lists, the built-in lists, TAROT, FORTUNE, SETTINGS, APPS |
 | in the menu | UP / DOWN choose, press takes it, hold goes back |
 | on the SETTINGS screen | press or hold: back (Wi-Fi off again) |
+| APPS | update Oracle, or install another JogDeck project, over Wi-Fi. Hold to come back (Wi-Fi off again) |
 
 - **Decide** shows the list's name and how many choices it has. It spins the words past the pointer and
   lands on one at random: PICKED.

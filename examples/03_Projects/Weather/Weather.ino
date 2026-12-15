@@ -9,7 +9,7 @@
 
     Wheel up / down    change page: now -> 24 hours -> 7 days -> details
     Press              update now
-    Hold               menu: change city, C / F, settings
+    Hold               menu: change city, C / F, settings, apps
 
   Everything else is set on a web page: the first time, JogDeck opens its own
   Wi-Fi (scan the code on the screen); after that, at http://jogdeck.local.
@@ -21,7 +21,7 @@
   Design: "Pixel Instrument" - fonts Pixelify Sans and VT323 (SIL OFL 1.1).
   MIT License - Lonely Binary
 */
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <JogDeckApps.h>
@@ -39,6 +39,7 @@ static uint32_t nextFetch[UI_MAX_CITIES];   // millis() of the next update, per 
 static char     lastError[32] = "";
 static uint32_t lastInput = 0;
 static bool     redraw = true;
+static bool     flushNext = false;   // send the next frame even if it looks the same (the Apps screen drew over it)
 
 static const uint32_t RETRY_MS = 5 * 60 * 1000UL;   // after a failed update
 
@@ -237,6 +238,22 @@ static void closeMenu() {
   showPages();
 }
 
+static JogEvent simHeld = JOG_NONE;   // a held key from the serial debug (below)
+
+// APPS in the menu: the Apps screen (update, or install another project) takes over the
+// display and the wheel until the wheel is held; an install restarts JogDeck instead.
+// Then back to the pages, drawn again from scratch.
+static void openApps() {
+  simHeld = JOG_NONE;
+  JogDeckApps.open();
+  simHeld = JOG_NONE;
+  lastInput = millis();                   // the minute alone starts now
+  ui.menuAt = ui.menuClosedAt = 0;        // no dimmed menu on the way out
+  ui.slideDir = 0;
+  showPages();
+  flushNext = true;
+}
+
 static void onWheel(JogEvent e) {
   lastInput = millis();
   int n = uiMenuCount(ui);
@@ -267,8 +284,10 @@ static void onWheel(JogEvent e) {
         } else if (ui.menuIdx == ui.cities) {        // C / F
           ui.fahrenheit = !ui.fahrenheit;
           settings.set("units", (long)(ui.fahrenheit ? 1 : 0));
-        } else {                                     // the settings page
+        } else if (ui.menuIdx == ui.cities + 1) {    // the settings page
           showCode(S_SETTINGS);
+        } else {                                     // APPS
+          openApps();
         }
       }
       redraw = true;
@@ -290,7 +309,6 @@ static void onWheel(JogEvent e) {
 //   night N       1 / 0 / -1
 //   fail          the next update fails
 //   r             update now
-static JogEvent simHeld = JOG_NONE;
 static uint32_t simNext = 0, frameUs = 0, frameMaxUs = 0;
 static String   cmd;
 
@@ -441,7 +459,7 @@ void loop() {
     uint32_t h = 2166136261u;
     const uint32_t *p = (const uint32_t *)fb;
     for (int i = 0; i < UI_W * UI_H / 2; i++) h = (h ^ p[i]) * 16777619u;
-    if (h != lastHash) { lastHash = h; JogDeck.display.flush(); }
+    if (h != lastHash || flushNext) { lastHash = h; flushNext = false; JogDeck.display.flush(); }
     frameUs = micros() - t0;
     if (frameUs > frameMaxUs) frameMaxUs = frameUs;
   }

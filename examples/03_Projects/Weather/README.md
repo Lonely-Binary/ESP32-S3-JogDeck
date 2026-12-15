@@ -97,6 +97,7 @@ My change: <describe it here>
 | each city | shows that city (ON marks the one shown) |
 | UNITS °C / °F | switches Celsius and Fahrenheit (wind switches to mph with °F) |
 | SETTINGS | shows the code and the address of the settings page; press or hold to go back |
+| APPS | update Weather, or install another JogDeck project, over Wi-Fi; hold to come back to the pages |
 
 - Left alone for a minute, the menu closes and the pages go back to Now.
 - The light on the back glows in the colour of the weather: amber for sun, dim for cloud and fog, white for snow, cyan for rain, with white flashes in a thunderstorm. It is dimmer after sunset.

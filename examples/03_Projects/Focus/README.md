@@ -89,6 +89,9 @@ My change: <describe it here>
 - While you hold the wheel in, a bar fills under your thumb; when it is full, the hold counts.
 - **Today's tally:** the number and a bar for each pomodoro done. Hold again for the settings page; press,
   UP or DOWN to go back (it goes back by itself after a minute).
+- **APPS:** on the settings screen, hold the wheel once more. Press to open the Apps screen: update Focus,
+  or install another JogDeck project, over Wi-Fi. Hold there to come back to the start screen (APPS
+  itself goes back by itself after a minute).
 - **Rounds:** dots show the round you are in. After the set number of rounds the break is a long one.
   Giving up a break still counts its round.
 - **The bell** rings when a part ends, again every 5 s for the first minute, then every 30 s, for up to
@@ -109,9 +112,9 @@ My change: <describe it here>
 On today's tally, hold the wheel again. JogDeck joins your Wi-Fi (or opens its own `JogDeck-XXXX` the first
 time) and shows a code and the address: scan the code with your phone, or open `http://jogdeck.local` or
 the IP number shown. Holding the wheel in while JogDeck starts opens the setup Wi-Fi directly. Changes work as
-soon as you save (SAVED shows for a moment). Press to go back; after five minutes untouched it goes back by
-itself. The Wi-Fi is on only while this screen shows, and for a moment at power-on when the clock is set
-from the internet.
+soon as you save (SAVED shows for a moment). Press to go back, or hold for APPS; after five minutes untouched
+it goes back by itself. The Wi-Fi is on only while this screen, APPS or the Apps screen shows, and for a
+moment at power-on when the clock is set from the internet.
 
 | Field | What it does | Default |
 |---|---|---|

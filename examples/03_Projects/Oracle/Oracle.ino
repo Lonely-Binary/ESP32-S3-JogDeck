@@ -5,18 +5,19 @@
 //
 //   UP / DOWN    spin. Hold it longer for more lamps: a longer, slower landing
 //   press in     spin (or, while it slows down, land sooner) / again
-//   hold in      the menu: your lists, TAROT, FORTUNE, SETTINGS
+//   hold in      the menu: your lists, TAROT, FORTUNE, SETTINGS, APPS
 //                (UP / DOWN to choose, press in to take, hold in to go back)
 //
 // SETTINGS opens a page on your phone (JogDeck's own Wi-Fi the first time,
 // http://jogdeck.local after that): your own decision lists, the mode it
-// starts in, and the sound.
+// starts in, and the sound. APPS updates Oracle, or installs another JogDeck
+// project, over Wi-Fi (hold in to come back).
 //
 // Serial (115200) for testing: u d c h = UP, DOWN, press, hold.  U / D = hold
 // UP / DOWN until sent again.  shot = the screen as raw RGB565.  stat, seed N,
 // ts X (time runs X times as fast), mode N (menu entry N).
 
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -65,13 +66,20 @@ static void applySettings() {
     addList(name.c_str(), lines.c_str());
   }
   if (settings.getBool("builtin") || g_nLists == 0) addBuiltinLists();
-  buildMenu();
+  buildFullMenu();
   soundOn = settings.getBool("sound");
   JogDeck.speaker.volume(settings.getInt("volume"));
   if (G.set >= g_nLists) G.set = 0;
 }
+// The menu: the modes (every list, TAROT, FORTUNE), then SETTINGS and APPS
+static int menuModes() { return g_nLists + 2; }
+static void buildFullMenu() {
+  buildMenu();
+  g_menu[g_nMenu++] = "SETTINGS";
+  g_menu[g_nMenu++] = "APPS";
+}
 static void startMode() {
-  int m = lastMenu >= 0 && lastMenu < g_nMenu - 1 ? lastMenu : -1;
+  int m = lastMenu >= 0 && lastMenu < menuModes() ? lastMenu : -1;   // only ever a mode, never SETTINGS or APPS
   if (m < 0) {
     int s = settings.getInt("start");
     m = s == 0 ? 0 : g_nLists + s - 1;
@@ -117,9 +125,11 @@ static int8_t simHeld = 0;                 // U / D from serial
 static uint32_t simRepAt = 0;
 static float timeScale = 1;
 
-static void menuPick() {                    // press in, in the menu: SETTINGS is the last entry
+static void openApps();
+static void menuPick() {                    // press in, in the menu: SETTINGS and APPS are the last two
   int k = ((G.menuTarget % g_nMenu) + g_nMenu) % g_nMenu;
-  if (k == g_nMenu - 1) { openSettings(); return; }
+  if (k == menuModes()) { openSettings(); return; }
+  if (k == menuModes() + 1) { openApps(); return; }
   onPress();
   lastMenu = k;
 }
@@ -179,7 +189,7 @@ static void serialCommand(String c) {
   else if (c.startsWith("seed ")) rngState = (uint32_t)c.substring(5).toInt() | 1;
   else if (c.startsWith("ts ")) timeScale = c.substring(3).toFloat();
   else if (c.startsWith("mode ")) {
-    int k = c.substring(5).toInt();
+    int k = constrain((int)c.substring(5).toInt(), 0, menuModes() - 1);   // the modes only, not SETTINGS / APPS
     if (k < g_nLists) chooseMode(M_DECIDE, k); else chooseMode(k == g_nLists ? M_TAROT : M_FORTUNE, 0);
   } else if (c == "stat") {
     Serial.printf("phase %s mode %d set %d/%d result %d card %d rev %d fortune %d ticks %lu frame %lu us heap %u psram %u\n",
@@ -209,7 +219,6 @@ void setup() {
   declareSettings();
   settings.load();                          // no Wi-Fi until SETTINGS is chosen
   applySettings();
-  g_menu[g_nMenu++] = "SETTINGS";
   startMode();
   Serial.printf("Oracle: %d lists, heap %u, psram %u\n", g_nLists, ESP.getFreeHeap(), ESP.getFreePsram());
 }
@@ -218,6 +227,24 @@ static uint32_t lastStep = 0;
 static double acc = 0;
 static uint32_t rgbUntil = 0;
 static Phase seenPhase = PH_IDLE;
+
+// APPS in the menu: the library's Apps screen (update Oracle, or install another project, over
+// Wi-Fi). It draws on the screen itself and comes back when the wheel is held in (an install
+// restarts JogDeck instead); then the menu closes, as after SETTINGS, and the mode is drawn again.
+static void openApps() {
+  JogDeck.speaker.stop();
+  JogDeck.rgb(0, 0, 0);
+  rgbUntil = 0;
+  simHeld = 0;
+  dirActive = 0;
+  JogDeckApps.open();
+  G.holding = false;
+  setPhase(PH_IDLE);
+  seenPhase = PH_IDLE;
+  lastStep = 0;                             // no catching up on the time the Apps screen was open
+  acc = 0;
+  JogDeck.stayAwake();
+}
 
 // The light on the back: a warm glow when the answer lands
 static void ambient(uint32_t now) {
@@ -242,7 +269,6 @@ void loop() {
     if (settings.changed()) {
       int keep = G.mode == M_DECIDE ? G.set : -1;
       applySettings();
-      g_menu[g_nMenu++] = "SETTINGS";
       if (keep >= 0) G.set = keep < g_nLists ? keep : 0;
     }
     if (settings.screenChanged()) drawSettings();

@@ -70,6 +70,7 @@ My change: <describe it here>
 | UP / DOWN | on the start screen: one minute more or less, 1 to 99 (not while it runs or is paused) |
 | press | start; while it runs: pause (a low beep); while paused: go on |
 | hold | back to the time you set |
+| hold 3 s (on `press to start`) | APPS: update this program or install another over Wi-Fi. `hold for APPS` and a little bar show from 1.2 s; hold there to come back |
 | any move while it rings | stop the bell, back to the time you set |
 
 - The screen shows the time left (minutes:seconds), the state (`press to start`, `running`, `paused`,

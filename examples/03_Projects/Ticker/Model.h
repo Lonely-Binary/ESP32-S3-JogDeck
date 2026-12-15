@@ -32,7 +32,8 @@ struct Item {
 
 enum Screen : uint8_t { S_TICKER, S_DETAIL, S_SETUP, S_START, S_BIG, S_EMPTY, S_MENU, S_INFO };
 enum ViewMode : uint8_t { V_SCROLL, V_ONE, V_TURNS };
-#define MENU_ROWS 6   // settings page, view, colours, update now, add Wi-Fi, back
+// The menu's rows, top to bottom
+enum MenuRow : uint8_t { MR_SETTINGS, MR_APPS, MR_VIEW, MR_COLORS, MR_UPDATE, MR_WIFI, MR_BACK, MENU_ROWS };
 
 struct View {
   Screen   screen = S_START;

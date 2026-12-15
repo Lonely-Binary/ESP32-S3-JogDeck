@@ -71,6 +71,7 @@ int main(int argc, char **argv) {
   s.menuIdx = 0; shot("menu_city_on");
   s.menuIdx = 3; shot("menu_units");
   s.menuIdx = 4; shot("menu_settings");
+  s.menuIdx = 5; shot("menu_apps");
   s.menuAt = T - 50; shot("menu_dim");
   // code screens
   s.screen = S_SETUP; strcpy(s.line1, "SET UP WI-FI"); strcpy(s.line2, "SCAN, OR JOIN \"JOGDECK-4F2A\""); shot("setup", T + 900);

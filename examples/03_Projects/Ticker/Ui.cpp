@@ -560,8 +560,14 @@ static void drawMenu(const View &v) {
   text(FONT_12R, "Press: choose", 16, 60, DIM);
   fill(131, 0, 1, 76, RULE);
   static const char *modes[] = {"VIEW: SCROLL", "VIEW: ONE BIG", "VIEW: TAKE TURNS"};
-  const char *rows[MENU_ROWS] = {"SETTINGS PAGE", modes[v.mode], v.redUp ? "COLORS: RED UP" : "COLORS: GREEN UP",
-                                 "UPDATE NOW", "ADD WI-FI", "BACK"};
+  const char *rows[MENU_ROWS];
+  rows[MR_SETTINGS] = "SETTINGS PAGE";
+  rows[MR_APPS] = "APPS";
+  rows[MR_VIEW] = modes[v.mode];
+  rows[MR_COLORS] = v.redUp ? "COLORS: RED UP" : "COLORS: GREEN UP";
+  rows[MR_UPDATE] = "UPDATE NOW";
+  rows[MR_WIFI] = "ADD WI-FI";
+  rows[MR_BACK] = "BACK";
   int first = v.menuSel - 1;               // three rows in view, the chosen one in the middle
   if (first < 0) first = 0;
   if (first > MENU_ROWS - 3) first = MENU_ROWS - 3;
@@ -570,7 +576,7 @@ static void drawMenu(const View &v) {
     bool on = i == v.menuSel;
     if (on) fill(132, y, 152, 24, CYAN);
     else if (r) fill(132, y - 1, 152, 1, RULE);
-    uint16_t c = i == 2 ? (v.redUp ? RED : GREEN) : TEXT;
+    uint16_t c = i == MR_COLORS ? (v.redUp ? RED : GREEN) : TEXT;
     text(FONT_12, rows[i], 142, y + 6, on ? BG : c);
   }
   // more rows above or below: a small mark by the edge

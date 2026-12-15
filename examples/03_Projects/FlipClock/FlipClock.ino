@@ -8,7 +8,7 @@
 //         press        seconds on / off
 //         hold         the settings menu (see menu.ino): alarm, cities, date and
 //                      time, 12 / 24 hour, seconds, brightness, night dimming,
-//                      and the phone page's QR code
+//                      the phone page's QR code, and Apps (update or install over Wi-Fi)
 //         while the alarm rings: press to stop it, UP / DOWN to snooze 9 minutes
 // The same settings are on the phone page too (http://jogdeck.local).
 // The flips can make a sound (four to pick from, off at first), at their own volume.
@@ -17,7 +17,7 @@
 // Board: ESP32-S3 DevKitC N16R8. Tools: Flash Size 16MB, PSRAM OPI PSRAM,
 // Partition Scheme "16M Flash (3MB APP/9.9MB FATFS)".
 // Font: Noto Sans (SIL Open Font License 1.1).
-#define APP_VERSION "1.4.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.5.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>

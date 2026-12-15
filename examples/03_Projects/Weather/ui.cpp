@@ -454,13 +454,14 @@ static void drawCode(const UiState &s, uint32_t t, bool waiting) {
   }
 }
 
-// ── Menu: cities, units, settings ───────────────────────────────────────────
+// ── Menu: cities, units, settings, apps ───────────────────────────────────────────
 static void menuItem(const UiState &s, int i, char *o) {
   int n = uiMenuCount(s);
   i = ((i % n) + n) % n;
   if (i < s.cities) strcpy(o, s.city[i]);
   else if (i == s.cities) strcpy(o, s.fahrenheit ? "UNITS \xC2\xB0""F" : "UNITS \xC2\xB0""C");
-  else strcpy(o, "SETTINGS");
+  else if (i == s.cities + 1) strcpy(o, "SETTINGS");
+  else strcpy(o, "APPS");
 }
 
 static void drawMenu(const UiState &s, uint32_t) {

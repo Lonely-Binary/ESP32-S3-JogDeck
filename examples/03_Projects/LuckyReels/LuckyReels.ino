@@ -4,7 +4,8 @@
 //   DOWN        pull the lever: the reels spin
 //   press       while they spin: stop the next reel (they also stop by themselves)
 //   UP          bet 1, 2 or 3 stars (then UP / DOWN change it, press or wait to close)
-//   hold        menu: STATS, SOUND OFF/LOW/MID/HIGH/MAX, RESET STARS, PAY TABLE (hold to leave)
+//   hold        menu: STATS, SOUND OFF/LOW/MID/HIGH/MAX, RESET STARS, PAY TABLE, APPS (hold to leave)
+//               APPS: update this program, or install another JogDeck project, over Wi-Fi
 // Stars are play money only. Out of stars: 10 free every minute, or press for the daily 50.
 // Records (stars, best, biggest win, spins, jackpots) stay in flash.
 //
@@ -15,7 +16,7 @@
 // three of a kind), stars N, free (skip the minute), daily (daily bonus ready), sound 0-4,
 // clear (records), sleep.
 
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <Preferences.h>
@@ -178,6 +179,24 @@ static bool animating() {
   }
 }
 
+// ── APPS in the menu ─────────────────────────────────────────────────────────
+// The library's Apps screen: update this program, or install another, over Wi-Fi. It draws on
+// the screen itself and comes back when the wheel is held (an install restarts JogDeck instead).
+static void openApps() {
+  G.appsWanted = false;
+  simHold = 0;
+  save();                                   // an install restarts JogDeck: keep the stars first
+  if (sfxQ) xQueueReset(sfxQ);              // no game sounds over the Apps screen
+  JogDeck.rgb(0, 0, 0);
+  JogDeckApps.open();
+  // back in the menu, with APPS still chosen: the idle timer starts again from now, and the
+  // next frame draws the whole menu over what the Apps screen left
+  uint32_t now = millis();
+  G.now = G.scrT0 = G.lastInput = now;
+  G.confirmUntil = 0;
+  JogDeck.stayAwake();
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
@@ -198,6 +217,7 @@ void setup() {
 void loop() {
   handleSerial();
   handleWheel();
+  if (G.appsWanted) openApps();
   uint32_t now = millis();
   // a forced "win S" lasts one spin
   static bool wasSpinning = false;

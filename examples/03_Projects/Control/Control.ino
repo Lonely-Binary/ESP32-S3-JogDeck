@@ -20,6 +20,8 @@
 //   UP / DOWN   the mode's action; hold to repeat
 //   press in    the mode's key
 //   hold        choose a mode: UP / DOWN to pick, press to choose
+//               the last card, APPS: update this program, or install another
+//               JogDeck project, over Wi-Fi (hold to come back)
 //               hold again there: the settings page (a QR code to scan);
 //               press to close it
 //
@@ -33,7 +35,7 @@
 // It only sends keys and never hears back, so it shows what it did, not the
 // volume or the song.
 
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <Preferences.h>
@@ -95,7 +97,7 @@ void goToSleep(uint32_t wakeAfterSeconds = 0) {
 UiState  ui;
 bool     redraw = true, moving = false;
 uint32_t lastFrame = 0, lastBattery = 0, rgbOffAt = 0;
-bool     lowShown = false;
+bool     lowShown = false, appsWanted = false;
 Screen   beforeLow = S_MODE;
 
 volatile bool usbMounted = false;   // set by the USB events
@@ -199,11 +201,12 @@ void movePicker(int step) {
   ui.pickFrom = uiPickPos(ui, now);
   ui.pickTo += step;
   ui.pickAt = now;
-  ui.pick = ((int)lroundf(ui.pickTo) % MODE_COUNT + MODE_COUNT) % MODE_COUNT;
+  ui.pick = ((int)lroundf(ui.pickTo) % PICK_COUNT + PICK_COUNT) % PICK_COUNT;
   redraw = true;
 }
 
 void choose() {
+  if (ui.pick == PICK_APPS) { appsWanted = true; return; }   // loop() opens the Apps screen
   ui.mode = ui.pick;
   prefs.putUChar("mode", ui.mode);
   show(home());
@@ -310,6 +313,27 @@ JogEvent fromSerial() {
   return JOG_NONE;
 }
 
+// APPS, the picker's last card: the library's Apps screen. It draws on the screen itself, and
+// joins Wi-Fi while Bluetooth stays on (the ESP32-S3 shares the radio between them: a paired
+// computer stays connected, or finds JogDeck again by itself). It comes back when the wheel is
+// held, with Wi-Fi off again; an install restarts JogDeck instead.
+void openApps() {
+  appsWanted = false;
+  simHeld = JOG_NONE;
+  JogDeck.speaker.stop();
+  JogDeck.rgb(0, 0, 0);
+  rgbOffAt = 0;
+  JogDeck.brightness(BRIGHT);
+  setCpuFrequencyMhz(240);              // checking and writing a download goes faster
+  JogDeckApps.open();
+  setCpuFrequencyMhz(CPU_MHZ);
+  JogDeck.stayAwake();                  // the standby and sleep timers start again from now
+  ui.act = A_NONE;
+  lastBattery = 0;                      // look at the battery and the pairing again straight away
+  show(home());                         // and draw the whole screen again
+  lastFrame = 0;
+}
+
 void readBattery() {
   int p = JogDeck.batteryPercent();
   bool c = JogDeck.charging();
@@ -396,6 +420,7 @@ void loop() {
     JogDeck.stayAwake();
     wheel(e);
   }
+  if (appsWanted) { openApps(); return; }
 
   // Screens that end by themselves
   uint32_t t = now - ui.screenAt;

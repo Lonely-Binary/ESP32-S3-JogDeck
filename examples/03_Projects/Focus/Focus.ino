@@ -10,7 +10,8 @@
 //   press in      start / pause; when the bell rings: next part
 //   UP / DOWN     on the start screen: focus length, 5 to 90 minutes
 //   hold          give up this part; on the start screen: today's tally;
-//                 on the tally: the settings page
+//                 on the tally: the settings page; on the settings page: APPS
+//                 (press to update Focus or install another project, over Wi-Fi)
 //
 // Settings (a web page, over JogDeck's own Wi-Fi or yours): the lengths,
 // rounds before the long break, sound and volume, the light on the back, and
@@ -20,7 +21,7 @@
 // It goes to sleep after a minute on the start screen. Press the wheel in or
 // push it UP to wake it; today's count and the round are kept.
 
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -36,6 +37,7 @@
 #define RING_IDLE_MS      900000     // bell unanswered this long: sleep prompt
 #define MENU_IDLE_MS      60000      // tally screen: back to start
 #define SETUP_IDLE_MS     300000     // settings screen: back to start
+#define APPS_IDLE_MS      60000      // APPS screen: back to start
 #define OVERLAY_MS        3000       // low battery / charging screen
 #define TAP_MS            120
 #define FLICK_MS          150
@@ -155,6 +157,7 @@ bool     charging = false;
 int      fakeBattery = -1, fakeCharging = -1;   // from the serial debug
 uint32_t speed = 1;                             // ditto: time runs this much faster
 bool     clockAsked = false;
+bool     appsAsked = false;        // APPS pressed: open the Apps screen at the top of the next loop
 
 Preferences store;             // today's count, so it outlives a flat battery
 
@@ -234,7 +237,7 @@ static void ledTarget(float &r, float &g, float &b, uint32_t now) {
   float wave2 = (1 - cosf(now / 2000.0f * 2 * PI)) / 2;     // 2 s
   float wave4 = (1 - cosf(now / 4000.0f * 2 * PI)) / 2;     // 4 s
   switch (scr) {
-    case SCR_READY: case SCR_TODAY: case SCR_SETUP: case SCR_WIFI:
+    case SCR_READY: case SCR_TODAY: case SCR_SETUP: case SCR_WIFI: case SCR_APPS:
       set(0xFFE6C8, 0.08f); break;                          // warm white
     case SCR_RUN:
       set(col, paused ? 0.03f + 0.22f * wave4 : 0.25f); break;
@@ -370,6 +373,18 @@ static void leaveSetup() {
   scr = SCR_READY;
 }
 
+// Hold on the settings screen: the APPS screen. Your Wi-Fi stays joined for it;
+// JogDeck's own setup network closes.
+static void enterApps() {
+  if (settings.setupOpen()) settings.closeSetup();
+  scr = SCR_APPS;
+}
+
+static void leaveApps() {
+  settings.end();
+  scr = SCR_READY;
+}
+
 // At power-on, when the clock should come from the internet
 static void syncClock() {
   showWifi("SETTING", "THE CLOCK");
@@ -411,6 +426,20 @@ static uint32_t simNext = 0;
 
 static void simPush(JogEvent e) { if (simCount < 8) simQueue[simCount++] = e; }
 
+// The Apps screen takes the display and the wheel until the wheel is held (an
+// install restarts JogDeck instead). Then the start screen, from scratch.
+static void openApps() {
+  JogDeck.speaker.stop();
+  JogDeckApps.open();
+  settings.end();                         // Focus keeps Wi-Fi off outside the settings
+  scr = SCR_READY;
+  overlayUntil = 0;
+  pressing = holdFired = false;
+  simHeld = 0; simCount = 0;
+  tapAt = upAt = downAt = 0;
+  lastInput = millis();                   // the minute before sleep starts now
+}
+
 static JogEvent readWheel(uint32_t now) {
   if (simHeld == 1 || simHeld == -1) {
     if ((int32_t)(now - simNext) >= 0) {
@@ -439,6 +468,7 @@ static void onTap(uint32_t now) {
     case SCR_SLEEP:   scr = sleepFrom; break;
     case SCR_TODAY:   scr = SCR_READY; break;
     case SCR_SETUP:   leaveSetup(); break;
+    case SCR_APPS:    appsAsked = true; break;
     case SCR_READY:   storeMins(); startPhase(PH_FOCUS); break;
     case SCR_DONE:    startPhase(nextLong ? PH_LONG : PH_BREAK); break;
     case SCR_BRKDONE: nextRound(); startPhase(PH_FOCUS); break;
@@ -459,6 +489,8 @@ static void onHold() {
   switch (scr) {
     case SCR_READY:   storeMins(); scr = SCR_TODAY; break;
     case SCR_TODAY:   enterSetup(false); break;
+    case SCR_SETUP:   enterApps(); break;
+    case SCR_APPS:    leaveApps(); break;
     case SCR_SLEEP:   scr = sleepFrom; break;
     case SCR_RUN:     if (phase != PH_FOCUS) nextRound(); giveUp(); break;   // a skipped break still counts the round
     case SCR_DONE:    nextRound(); giveUp(); break;
@@ -514,7 +546,7 @@ static void sendShot() {
 }
 
 static const char *screenName(Screen s) {
-  static const char *n[] = {"ready", "run", "done", "break-over", "today", "sleep", "off", "battery", "setup", "wifi"};
+  static const char *n[] = {"ready", "run", "done", "break-over", "today", "sleep", "off", "battery", "setup", "wifi", "apps"};
   return n[s];
 }
 
@@ -604,6 +636,11 @@ void setup() {
 
 void loop() {
   static uint32_t last = millis(), nextFrame = 0, minuteAt = 0;
+  if (appsAsked) {                        // before the clock is read, so nothing below sees the time it took
+    appsAsked = false;
+    openApps();
+    last = millis();
+  }
   uint32_t now = millis();
   uint32_t dt = now - last;
   last = now;
@@ -653,6 +690,7 @@ void loop() {
   }
   if (scr == SCR_TODAY && idle > MENU_IDLE_MS) scr = SCR_READY;
   if (scr == SCR_SETUP && idle > SETUP_IDLE_MS) leaveSetup();
+  if (scr == SCR_APPS && idle > APPS_IDLE_MS) leaveApps();
   if (scr == SCR_SLEEP && now - sleepStart >= SLEEP_COUNT_S * 1000UL) goToSleep();
 
   updateLed(now, dt);

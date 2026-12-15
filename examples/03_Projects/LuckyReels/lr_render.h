@@ -384,7 +384,8 @@ struct Renderer {
         return L[g.volume < 0 || g.volume > 4 ? 3 : g.volume];
       }
       case MI_RESET: return "RESET STARS";
-      default: return "PAY TABLE";
+      case MI_PAYS: return "PAY TABLE";
+      default: return "APPS";
     }
   }
   void menu(const Game &g) {
