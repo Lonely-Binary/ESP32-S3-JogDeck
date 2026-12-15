@@ -16,12 +16,13 @@
 // UP / DOWN until sent again.  shot = the screen as raw RGB565.  stat, seed N,
 // ts X (time runs X times as fast), mode N (menu entry N).
 
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include "oracle_game.h"
 #include "sound.h"
 
-JogDeckSettings settings("Oracle");
+JogDeckSettings settings("Oracle", APP_VERSION);
 static uint16_t *fb = nullptr;
 RTC_DATA_ATTR static int8_t lastMenu = -1;   // the mode we were in, kept through sleep
 

@@ -33,6 +33,7 @@
 // It only sends keys and never hears back, so it shows what it did, not the
 // volume or the song.
 
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <Preferences.h>
 #include <JogDeckSettings.h>
@@ -58,7 +59,7 @@ USBHIDKeyboard        Keyboard;
 USBHIDConsumerControl Media;
 USBHIDMouse           Mouse;
 Preferences           prefs;
-JogDeckSettings       settings("Control");
+JogDeckSettings       settings("Control", APP_VERSION);
 
 // Set on the settings page; these are the first values
 int     scrollStep = 2;            // mouse-wheel notches for each push in SCROLL

@@ -26,6 +26,7 @@
 //   t 7       go to station 7                        stat    how it is going
 //   shot      the screen, as 284 x 76 RGB565 bytes after a line "SHOT 284 76"
 
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <WiFi.h>
@@ -53,7 +54,7 @@
 #define REPORT_MS       10000      // how often to print how it is going
 #endif
 
-JogDeckSettings settings("Radio");
+JogDeckSettings settings("Radio", APP_VERSION);
 RadioStream radio;
 static uint16_t frame[SCREEN_W * SCREEN_H];
 

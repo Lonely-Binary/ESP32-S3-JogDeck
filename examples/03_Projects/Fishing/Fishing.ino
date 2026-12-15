@@ -18,6 +18,7 @@
 //
 // The pictures come from art/make_assets.py, which writes assets.h.
 
+#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <Preferences.h>
 #include "gfx.h"

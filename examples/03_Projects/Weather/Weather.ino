@@ -21,6 +21,7 @@
   Design: "Pixel Instrument" - fonts Pixelify Sans and VT323 (SIL OFL 1.1).
   MIT License - Lonely Binary
 */
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <WiFi.h>
@@ -28,7 +29,7 @@
 #include "ui.h"
 #include "net.h"
 
-JogDeckSettings settings("Weather");
+JogDeckSettings settings("Weather", APP_VERSION);
 
 static UiState  ui;
 static Weather  wx[UI_MAX_CITIES];

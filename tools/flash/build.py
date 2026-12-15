@@ -8,7 +8,7 @@ Needs arduino-cli with the esp32 core and the JogDeck libraries installed, and e
 No Wi-Fi name, password or other secret is ever passed to the compiler: every binary is the plain example,
 the same for everyone. Radio asks for Wi-Fi on its own setup page.
 """
-import json, os, shutil, subprocess, sys, datetime, glob
+import json, os, re, shutil, subprocess, sys, datetime, glob
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import agents   # AGENTS.md -> llms.txt and the AI tabs (ai.json)
@@ -44,6 +44,28 @@ def add_new_projects():
         group['examples'].append({'id': name, 'path': path, 'image': 'project-' + name.lower() + '.png', 'text': text, 'options': opts})
 
 
+def changelog(path):
+    """A project's CHANGELOG.md as [{'v': '1.2.0', 'date': '2026-12-14', 'items': [...]}, ...], newest first.
+    The top version must be the sketch's APP_VERSION, so the number on the page is the number on the board."""
+    src = os.path.join(ROOT, path)
+    md = os.path.join(src, 'CHANGELOG.md')
+    if not os.path.exists(md):
+        return [], None
+    out = []
+    for line in open(md, encoding='utf-8').read().splitlines():
+        m = re.match(r'##\s+(\d+\.\d+\.\d+)\s*[·-]\s*(\d{4}-\d\d-\d\d)', line)
+        if m:
+            out.append({'v': m.group(1), 'date': m.group(2), 'items': []})
+        elif out and line.startswith('- '):
+            out[-1]['items'].append(line[2:].strip())
+    ino = os.path.join(src, os.path.basename(src) + '.ino')
+    m = re.search(r'#define\s+APP_VERSION\s+"([^"]+)"', open(ino, encoding='utf-8', errors='replace').read()) if os.path.exists(ino) else None
+    err = None
+    if out and (not m or m.group(1) != out[0]['v']):
+        err = f"{path}: APP_VERSION {m.group(1) if m else '(missing)'} does not match CHANGELOG.md {out[0]['v']}"
+    return out, err
+
+
 def run(cmd, **kw):
     print('+', ' '.join(cmd), flush=True)
     return subprocess.run(cmd, **kw)
@@ -63,7 +85,7 @@ def fqbn(ex):
     return CFG['board'] + ':' + ','.join(f'{k}={v}' for k, v in opts.items())
 
 
-def build(ex, out, tmp, app0, version):
+def build(ex, out, tmp, app0, version, app_version=None):
     src = os.path.join(ROOT, ex['path'])
     if not os.path.exists(os.path.join(src, os.path.basename(src) + '.ino')):
         return 'not yet in the repo'
@@ -84,7 +106,7 @@ def build(ex, out, tmp, app0, version):
              '0x10000', os.path.join(bdir, name + '.bin')])
     if r.returncode:
         return 'merge failed'
-    json.dump({'name': 'JogDeck ' + ex['id'], 'version': version, 'new_install_prompt_erase': True,
+    json.dump({'name': 'JogDeck ' + ex['id'], 'version': app_version or version, 'new_install_prompt_erase': True,
                'builds': [{'chipFamily': 'ESP32-S3', 'parts': [{'path': ex['id'] + '.bin', 'offset': 0}]}]},
               open(os.path.join(fw, 'manifest.json'), 'w'), indent=2)
     return None
@@ -112,7 +134,11 @@ def main():
     for g in CFG['groups']:
         items = []
         for ex in g['examples']:
-            err = 'skipped' if only and ex['id'] not in only else build(ex, out, tmp, app0, version)
+            hist, verr = changelog(ex['path'])
+            if verr:
+                print('::error::' + verr)
+                failed.append(ex['id'] + ' (version)')
+            err = 'skipped' if only and ex['id'] not in only else build(ex, out, tmp, app0, version, hist[0]['v'] if hist else None)
             if err and err not in ('not yet in the repo', 'skipped'):
                 failed.append(ex['id'])
             has_img = os.path.exists(os.path.join(img, ex.get('image', '-')))
@@ -120,7 +146,8 @@ def main():
             items.append({'id': ex['id'], 'text': ex['text'], 'source': ex['path'],
                           'image': 'images/' + ex['image'] if has_img else None,
                           'loop': 'images/' + loop if os.path.exists(os.path.join(img, loop)) else None,
-                          'manifest': None if err else f"firmware/{ex['id']}/manifest.json", 'status': err})
+                          'manifest': None if err else f"firmware/{ex['id']}/manifest.json", 'status': err,
+                          'appVersion': hist[0]['v'] if hist else None, 'history': hist[:6]})
         groups.append({'title': g['title'], 'examples': items})
     os.makedirs(os.path.join(out, 'firmware'), exist_ok=True)
     json.dump({'version': version, 'commit': sha, 'groups': groups}, open(os.path.join(out, 'firmware', 'index.json'), 'w'), indent=2)

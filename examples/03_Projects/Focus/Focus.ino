@@ -20,6 +20,7 @@
 // It goes to sleep after a minute on the start screen. Press the wheel in or
 // push it UP to wake it; today's count and the round are kept.
 
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <Preferences.h>
@@ -40,7 +41,7 @@
 #define HOLD_MS           600
 #define LOW_BATTERY       10         // %
 
-JogDeckSettings settings("Focus");
+JogDeckSettings settings("Focus", APP_VERSION);
 
 // ── Settings ────────────────────────────────────────────────────────────────
 // Time zones for the clock: what the page shows | the POSIX rule

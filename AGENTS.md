@@ -328,11 +328,13 @@ Complete programs in https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main
 | `03_Projects/Focus` | a pomodoro timer, settings page, sleep between sessions |
 | `03_Projects/Weather` | HTTPS + ArduinoJson (Open-Meteo), settings for cities |
 | `03_Projects/Ticker` | prices from web APIs, `rows()` settings, several Wi-Fi networks |
+| `03_Projects/RateDesk` | ten years of exchange rates cached in flash, range and percentile, alerts |
 | `03_Projects/Radio` | MP3 streams with ESP8266Audio through the speaker |
 | `03_Projects/LightPainter` | uploaded pictures (`files()`), LittleFS, JPEG/PNG decoding |
 | `03_Projects/Control` | USB HID (TinyUSB, `USBMode=default`) and Bluetooth HID |
 
 Each project folder has a README with its controls and a "Change it with AI" prompt that says which file holds what.
+Each project has a version, `#define APP_VERSION "1.2.0"` near the top of its `.ino`, and a `CHANGELOG.md`. When you change a project, raise the version (a new feature raises the middle number, a fix the last one) and add a line at the top of `CHANGELOG.md` saying what changed, in plain words.
 
 ### Changing the 3D-printed case
 

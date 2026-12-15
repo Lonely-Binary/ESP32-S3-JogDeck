@@ -38,6 +38,7 @@
 
   MIT License - Lonely Binary
 */
+#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <Preferences.h>
@@ -53,7 +54,7 @@ enum Mode { M_BOOT, M_SETUP, M_HOME, M_MENU, M_OPTIONS, M_EDIT, M_PHONE, M_CELEB
 enum OptKind { O_SOUND, O_BRIGHT, O_COLOR, O_ALERT };
 enum EditKind { E_AMOUNT, E_ALERT };
 
-JogDeckSettings settings("RateDesk");
+JogDeckSettings settings("RateDesk", APP_VERSION);
 static uint16_t *fb;
 static RateView v;
 

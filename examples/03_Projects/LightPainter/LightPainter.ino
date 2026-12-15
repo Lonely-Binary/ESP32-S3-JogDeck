@@ -20,6 +20,7 @@
 // Serial (921600): a test interface, see dbgCommand() at the end.
 //
 // MIT License - Lonely Binary
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include "Canvas.h"
@@ -27,7 +28,7 @@
 #include "assets.h"
 #include "State.h"
 
-JogDeckSettings settings("LightPainter");
+JogDeckSettings settings("LightPainter", APP_VERSION);
 
 #ifndef LP_SPI_HZ
 #define LP_SPI_HZ 80000000          // the screen's SPI clock: 80 MHz shows ~100 columns/s,

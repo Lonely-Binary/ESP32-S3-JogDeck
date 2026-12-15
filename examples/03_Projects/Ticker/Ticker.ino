@@ -40,6 +40,7 @@
 
   MIT License - Lonely Binary
 */
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <WiFi.h>
@@ -49,7 +50,7 @@
 #include "Ui.h"
 #include "Market.h"
 
-JogDeckSettings settings("Ticker");
+JogDeckSettings settings("Ticker", APP_VERSION);
 
 static uint16_t *fb;
 static Item items[MAX_ITEMS];
