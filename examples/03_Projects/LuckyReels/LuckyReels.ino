@@ -15,6 +15,7 @@
 // three of a kind), stars N, free (skip the minute), daily (daily bonus ready), sound 0-4,
 // clear (records), sleep.
 
+#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <Preferences.h>
 #include "lr_game.h"

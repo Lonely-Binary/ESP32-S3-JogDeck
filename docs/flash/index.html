@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JogDeck · ESP32-S3 Blueprints No.03</title>
-<meta name="description" content="A long 2.25 inch screen, a jog wheel and a speaker for the ESP32-S3. Twelve projects you can install from your browser in a minute.">
+<meta name="description" content="A long 2.25 inch screen, a jog wheel and a speaker for the ESP32-S3. Thirteen projects you can install from your browser in a minute.">
 <meta name="theme-color" content="#07090D">
 <meta property="og:title" content="JogDeck · one long screen, one jog wheel">
-<meta property="og:description" content="Twelve little desk machines for the ESP32-S3. Install any of them from Chrome, no software needed.">
+<meta property="og:description" content="Thirteen little desk machines for the ESP32-S3. Install any of them from Chrome, no software needed.">
 <meta property="og:image" content="https://lonely-binary.github.io/ESP32-S3-JogDeck/images/project-flipclock.png">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
@@ -104,6 +104,23 @@
   button.install svg { width: 16px; height: 16px; }
   .soon { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 8px 14px; }
   .note { font-size: 13.5px; color: var(--warn); }
+  /* Versions */
+  .ver { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; }
+  .ver.new { color: #0b1a1b; background: var(--teal-hi); border-color: transparent; }
+  .news { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+  .news summary { cursor: pointer; color: var(--ink); font-weight: 600; list-style: none; }
+  .news summary::-webkit-details-marker { display: none; }
+  .news summary::before { content: "▸ "; color: var(--teal-hi); }
+  .news[open] summary::before { content: "▾ "; }
+  .news h5 { margin: 12px 0 4px; font-size: 13px; color: var(--ink); }
+  .news ul { margin: 0; padding-left: 18px; }
+  .news li { margin: 3px 0; }
+  .news a { color: var(--teal-hi); font-size: 13px; }
+  .updates { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .updates li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 96px minmax(170px, 1.1fr) 2fr; gap: 12px; color: var(--muted); font-size: 15px; }
+  .updates time { color: var(--dim); font-size: 14px; }
+  .updates b { color: var(--ink); }
+  @media (max-width: 760px) { .updates li { grid-template-columns: 1fr; gap: 4px; } }
   @media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } .proj.big { grid-column: auto; } .proj { padding: 12px 12px 16px; border-radius: 16px; } }
 
   /* Build with AI */
@@ -199,6 +216,7 @@
     <a href="https://github.com/Lonely-Binary/ESP32-S3-JogDeck" aria-label="Lonely Binary"><img src="images/lockup-dark.svg" alt="Lonely Binary"></a>
     <nav>
       <a href="#projects">Projects</a>
+      <a class="opt" href="#updates">What's new</a>
       <a href="#ai">Build with AI</a>
       <a class="opt" href="#install">Install</a>
       <a class="opt" href="#basics">Basics</a>
@@ -211,13 +229,13 @@
   <div class="wrap">
     <div>
       <p class="eyebrow">ESP32-S3 Blueprints No.03</p>
-      <h1>One long screen.<br>One jog wheel.<br><span>Twelve little machines.</span></h1>
+      <h1>One long screen.<br>One jog wheel.<br><span>Thirteen little machines.</span></h1>
       <p class="pitch">JogDeck turns an ESP32-S3 into a desk gadget with a 2.25″ screen, a wheel and a speaker. Pick a project and install it from your browser in about a minute.</p>
       <div class="cta">
         <a class="btn primary" href="#projects">See the projects ↓</a>
         <a class="btn ghost" href="#ai">Build your own with AI</a>
       </div>
-      <div class="stats"><div><b id="nproj">12</b>projects</div><div><b>1 click</b>to install</div><div><b>284×76</b>pixels</div><div><b>100%</b>open source</div></div>
+      <div class="stats"><div><b id="nproj">13</b>projects</div><div><b>1 click</b>to install</div><div><b>284×76</b>pixels</div><div><b>100%</b>open source</div></div>
     </div>
     <div class="stage" id="stage" aria-label="JogDeck in its case, the screen playing each project in turn">
       <div class="box" id="box">
@@ -260,6 +278,13 @@
       <span class="chip">Works in <b>Chrome</b> or <b>Edge</b> on a computer</span>
     </div>
     <div class="gallery" id="gallery"><p class="tip">Loading the projects…</p></div>
+  </div>
+</section>
+
+<section id="updates">
+  <div class="wrap">
+    <div class="head reveal"><div><h2>What's new</h2><p>The projects keep growing. Install again any time to get the latest version; each one keeps its own history.</p></div></div>
+    <ul class="updates reveal" id="updates-list"><li>Loading…</li></ul>
   </div>
 </section>
 
@@ -360,13 +385,54 @@
     if (GLOW[ex.id]) b.style.setProperty('--glow', GLOW[ex.id]);
     return b;
   }
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const day = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + ' ' + y; };
+  const fresh = d => (Date.now() - Date.parse(d)) < 14 * 864e5;
+  function news(ex) {
+    const h = ex.history || [];
+    if (!h.length) return null;
+    const d = el('details', {class: 'news'}, el('summary', {}, (h.length > 1 ? "What's new in " : 'Version ') + h[0].v + ' · ' + day(h[0].date)));
+    h.forEach((r, i) => {
+      if (i) d.append(el('h5', {}, r.v + ' · ' + day(r.date)));
+      d.append(el('ul', {}, ...r.items.map(t => el('li', {}, t))));
+    });
+    d.append(el('a', {href: 'https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/' + ex.source + '/CHANGELOG.md'}, 'Full history ↗'));
+    return d;
+  }
   function card(ex, cls) {
     const h = el('h3', {}, ex.id);
     if (TAG[ex.id]) h.append(el('small', {}, TAG[ex.id]));
-    const c = el('article', {class: 'proj reveal ' + (cls || '')}, screen(ex, ex.id === 'WidgetGallery' ? true : false), h, el('p', {}, ex.text), installRow(ex));
+    if (ex.appVersion) {
+      const recent = ex.history && ex.history[0] && fresh(ex.history[0].date) && ex.history.length > 1;
+      h.append(el('span', {class: 'ver' + (recent ? ' new' : ''), title: recent ? 'Updated recently' : 'Version'}, (recent ? 'NEW · v' : 'v') + ex.appVersion));
+    }
+    const c = el('article', {class: 'proj reveal ' + (cls || '')}, screen(ex, ex.id === 'WidgetGallery' ? true : false), h, el('p', {}, ex.text));
+    const n = news(ex); if (n) c.append(n);
+    c.append(installRow(ex));
     if (ex.id === 'WidgetGallery') c.classList.add('wide');
     return c;
   }
+  function updates(projects) {
+    // One row per date and change: the same change in several projects is one row naming them all.
+    const all = projects.flatMap(p => (p.history || []).map(r => ({...r, id: p.id})));
+    const launch = all.filter(r => r.v === '1.0.0').map(r => r.date).sort()[0];
+    const rows = new Map();
+    for (const r of all) {
+      if (!r.items.length || (r.v === '1.0.0' && r.date === launch)) continue;   // the launch-day versions are not news
+      const isNew = r.v === '1.0.0';
+      const text = isNew ? 'New project: ' + (projects.find(p => p.id === r.id).text || '') : r.items[0];
+      const key = r.date + '|' + text;
+      if (!rows.has(key)) rows.set(key, {date: r.date, text, isNew, names: [], more: isNew ? 0 : r.items.length - 1});
+      rows.get(key).names.push(r.id + ' ' + r.v);
+    }
+    const list = [...rows.values()].sort((a, b) => b.date.localeCompare(a.date) || b.isNew - a.isNew || a.names.length - b.names.length).slice(0, 8);
+    const ul = document.getElementById('updates-list'); ul.textContent = '';
+    for (const r of list)
+      ul.append(el('li', {}, el('time', {datetime: r.date}, day(r.date)), el('span', {}, el('b', {}, r.names.join(', '))),
+        el('span', {}, r.text + (r.more > 0 ? ' (+' + r.more + ' more)' : ''))));
+    if (!list.length) ul.closest('section').hidden = true;
+  }
+
 
   // Videos load and play only while they are on screen.
   const vidObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
@@ -486,6 +552,7 @@
     document.getElementById('nproj').textContent = projects.length;
     const gal = document.getElementById('gallery'); gal.textContent = '';
     for (const ex of projects) gal.append(card(ex, BIG.includes(ex.id) ? 'big' : ''));
+    updates(projects);
     heroList = projects.filter(p => p.loop);
     if (heroList.length) heroNext();
 

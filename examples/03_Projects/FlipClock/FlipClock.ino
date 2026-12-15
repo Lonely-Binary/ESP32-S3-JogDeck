@@ -17,6 +17,7 @@
 // Board: ESP32-S3 DevKitC N16R8. Tools: Flash Size 16MB, PSRAM OPI PSRAM,
 // Partition Scheme "16M Flash (3MB APP/9.9MB FATFS)".
 // Font: Noto Sans (SIL Open Font License 1.1).
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
 #include <time.h>
@@ -28,7 +29,7 @@
 #include "clock_ui.h"
 #include "zones.h"
 
-JogDeckSettings settings("FlipClock");
+JogDeckSettings settings("FlipClock", APP_VERSION);
 static FlipUi ui;
 static uint16_t *fb;
 

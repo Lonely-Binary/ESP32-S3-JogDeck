@@ -24,6 +24,7 @@
 // debug.h a serial test interface, both for testing.
 //
 // Board: ESP32-S3 DevKitC N16R8 (OPI PSRAM). MIT License - Lonely Binary
+#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <Preferences.h>
 #include "blocks.h"

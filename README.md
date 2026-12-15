@@ -7,7 +7,7 @@
 
 <h1 align="center">JogDeck</h1>
 
-<p align="center"><b>One long screen. One jog wheel. Twelve little machines.</b><br>
+<p align="center"><b>One long screen. One jog wheel. Thirteen little machines.</b><br>
 A 2.25″ screen, a wheel and a speaker for the ESP32-S3: turn it into a clock, a slot machine, a radio, a game, in one click.</p>
 
 <p align="center"><a href="https://lonely-binary.github.io/ESP32-S3-JogDeck/"><img src="docs/images/loops/hero.gif" alt="JogDeck in its case, the screen playing FlipClock, LuckyReels and Fishing" width="760"></a></p>
@@ -60,7 +60,7 @@ then write a JogDeck Arduino program: snake, UP/DOWN turn, press pauses.
 
 ## Projects
 
-Every one is a finished program with its full source. Install it from Chrome or Edge in about a minute, no Arduino IDE needed.
+Every one is a finished program with its full source. Install it from Chrome or Edge in about a minute, no Arduino IDE needed. Each keeps a `CHANGELOG.md` of what changed in every version, and the [install page](https://lonely-binary.github.io/ESP32-S3-JogDeck/#updates) shows what's new.
 
 <table>
 <tr>
@@ -86,6 +86,10 @@ Every one is a finished program with its full source. Install it from Chrome or 
 <tr>
 <td><a href="examples/03_Projects/Control"><img src="docs/images/loops/control.gif" alt="Control: volume up and down, then the mode picker" width="100%"></a><br><b><a href="examples/03_Projects/Control">Control</a></b>: a volume knob, media keys and scroll wheel for your computer.</td>
 <td><a href="examples/03_Projects/Timer"><img src="docs/images/loops/timer.gif" alt="Timer: set three minutes, count down, the bell" width="100%"></a><br><b><a href="examples/03_Projects/Timer">Timer</a></b>: a desk timer for tea, work and breaks.</td>
+</tr>
+<tr>
+<td><a href="examples/03_Projects/RateDesk"><img src="docs/images/project-ratedesk.png" alt="RateDesk: AUD to CNY with today's change and the 5-year range" width="100%"></a><br><b><a href="examples/03_Projects/RateDesk">RateDesk</a></b>: your exchange rate, and where it sits in 1 to 10 years.</td>
+<td></td>
 </tr>
 </table>
 

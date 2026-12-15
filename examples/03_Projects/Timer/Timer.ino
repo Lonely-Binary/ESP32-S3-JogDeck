@@ -10,6 +10,7 @@
 // It remembers your time and goes to sleep when you leave it alone. Press the
 // wheel in or push it UP to wake it.
 
+#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 
 #define SLEEP_AFTER_MS  60000
