@@ -16,6 +16,7 @@ static bool logOn = true;
 
 // requests from the sketch
 static volatile bool refreshWanted = false;
+static volatile bool paused = false;   // testing: as if there were no Wi-Fi
 static volatile int chartItem = -1;
 static volatile Range chartRange = R_DAY;
 static volatile bool configChanged = false;
@@ -603,7 +604,7 @@ static void fetchChart(int i, Range r) {
 static void task(void *) {
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(100));
-    if (WiFi.status() != WL_CONNECTED) continue;
+    if (WiFi.status() != WL_CONNECTED || paused) continue;
     uint32_t now = millis();
     if (refreshWanted) {
       refreshWanted = false;
@@ -694,5 +695,34 @@ int snapshot(Item *out, MarketStatus &status) {
 }
 
 void setLog(bool on) { logOn = on; }
+
+void seed(const Item *saved, int n, int64_t when) {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  bool any = false;
+  for (int i = 0; i < count; i++) {
+    if (items[i].has) continue;
+    for (int j = 0; j < n; j++)
+      if (!strcmp(items[i].sym, saved[j].sym) && items[i].stock == saved[j].stock && saved[j].has) {
+        Item &it = items[i];
+        it.has = true;
+        it.err[0] = 0;
+        it.price = saved[j].price;
+        it.change = saved[j].change;
+        it.pct = saved[j].pct;
+        it.closed = saved[j].closed;
+        it.asOf = saved[j].asOf;
+        it.nextOpen = saved[j].nextOpen;
+        any = true;
+        break;
+      }
+  }
+  if (any) {
+    if (!st.lastOk) st.lastOk = when;
+    st.version++;
+  }
+  xSemaphoreGive(lock);
+}
+
+void pause(bool on) { paused = on; }
 
 }  // namespace Market

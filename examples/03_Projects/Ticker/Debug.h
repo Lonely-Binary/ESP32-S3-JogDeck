@@ -7,6 +7,8 @@
 //   info         screen, items, frame time, free heap and PSRAM
 //   log          network log on / off
 //   net          which price servers can be reached from here (DNS, TCP, TLS)
+//   off / on     act as if the Wi-Fi were gone / back (prices stop / go on)
+//   night        night light now / by the clock again
 // None of this changes anything when nothing is typed.
 #pragma once
 
@@ -23,7 +25,8 @@ static void dbgShot() {
 }
 
 static void dbgInfo() {
-  Serial.printf("up %lus ", (unsigned long)(millis() / 1000));
+  Serial.printf("up %lus light %d%% night %d mode %d start %d/%d ", (unsigned long)(millis() / 1000), lightNow,
+                isNight(), v.mode, v.startStep, v.startFailed);
   Serial.printf("screen %d sel %d range %d scroll %.0f online %d updating %d failed %d retry %d frame %lu us (max %lu)"
                 " heap %u psram %u\n",
                 v.screen, v.sel, v.range, v.scroll, v.online, v.updating, v.failed, v.retryIn,
@@ -71,6 +74,9 @@ static void dbgCommand(const String &c) {
   else if (c == "info") dbgInfo();
   else if (c == "net") dbgNet();
   else if (c == "log") { dbgLog = !dbgLog; Market::setLog(dbgLog); }
+  else if (c == "off") { simOffline = true; Market::pause(true); }
+  else if (c == "on") { simOffline = false; Market::pause(false); }
+  else if (c == "night") forceNight = !forceNight;
   else return;
   Serial.printf("ok %s\n", c.c_str());
 }
