@@ -17,8 +17,9 @@
 // Board: ESP32-S3 DevKitC N16R8. Tools: Flash Size 16MB, PSRAM OPI PSRAM,
 // Partition Scheme "16M Flash (3MB APP/9.9MB FATFS)".
 // Font: Noto Sans (SIL Open Font License 1.1).
-#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.4.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <JogDeckSettings.h>
 #include <time.h>
 #include <sys/time.h>
@@ -790,6 +791,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb || !ui.begin(psram)) {
     Serial.println("FlipClock needs PSRAM (ESP32-S3 N16R8, PSRAM: OPI).");

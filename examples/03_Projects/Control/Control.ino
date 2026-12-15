@@ -33,8 +33,9 @@
 // It only sends keys and never hears back, so it shows what it did, not the
 // volume or the song.
 
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <Preferences.h>
 #include <JogDeckSettings.h>
 #include "USB.h"
@@ -331,6 +332,7 @@ void setup() {
   setCpuFrequencyMhz(CPU_MHZ);
   JogDeck.display.setSpiHz(SPI_HZ);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
   JogDeck.brightness(BRIGHT);
 
   prefs.begin("control", false);

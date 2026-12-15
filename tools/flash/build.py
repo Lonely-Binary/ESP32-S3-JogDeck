@@ -8,7 +8,7 @@ Needs arduino-cli with the esp32 core and the JogDeck libraries installed, and e
 No Wi-Fi name, password or other secret is ever passed to the compiler: every binary is the plain example,
 the same for everyone. Radio asks for Wi-Fi on its own setup page.
 """
-import json, os, re, shutil, subprocess, sys, datetime, glob
+import json, os, re, shutil, subprocess, sys, datetime, glob, hashlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import agents   # AGENTS.md -> llms.txt and the AI tabs (ai.json)
@@ -16,6 +16,8 @@ import agents   # AGENTS.md -> llms.txt and the AI tabs (ai.json)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG = json.load(open(os.path.join(ROOT, 'docs/flash/examples.json')))
 PROJECTS = 'examples/03_Projects'
+# Where the page is served: JogDeck's Apps screen downloads programs from here (firmware/apps.txt)
+SITE = os.environ.get('JOGDECK_SITE', 'https://lonely-binary.github.io/ESP32-S3-JogDeck/')
 
 
 def add_new_projects():
@@ -106,10 +108,32 @@ def build(ex, out, tmp, app0, version, app_version=None):
              '0x10000', os.path.join(bdir, name + '.bin')])
     if r.returncode:
         return 'merge failed'
+    # The program alone, for JogDeck's Apps screen to install over Wi-Fi
+    shutil.copy(os.path.join(bdir, name + '.bin'), os.path.join(fw, ex['id'] + '.app.bin'))
     json.dump({'name': 'JogDeck ' + ex['id'], 'version': app_version or version, 'new_install_prompt_erase': True,
                'builds': [{'chipFamily': 'ESP32-S3', 'parts': [{'path': ex['id'] + '.bin', 'offset': 0}]}]},
               open(os.path.join(fw, 'manifest.json'), 'w'), indent=2)
     return None
+
+
+def write_apps(out, groups):
+    """firmware/apps.txt: the projects JogDeck can install over Wi-Fi, one line each:
+    id|version|date|size|sha256|url|first line of what changed. Simple to read on the board."""
+    lines = ['JOGDECK-APPS 1', '# made by tools/flash/build.py; JogDeckApps in the LonelyBinaryJogDeck library reads it']
+    for g in groups:
+        if g['title'] != 'Projects':
+            continue
+        for ex in g['examples']:
+            app = os.path.join(out, 'firmware', ex['id'], ex['id'] + '.app.bin')
+            hist = ex.get('history') or []
+            if ex.get('status') or not hist or not os.path.exists(app):
+                continue
+            data = open(app, 'rb').read()
+            note = re.sub(r'[|\r\n]+', ' ', hist[0]['items'][0] if hist[0]['items'] else '').strip()
+            lines.append('|'.join([ex['id'], hist[0]['v'], hist[0]['date'], str(len(data)), hashlib.sha256(data).hexdigest(),
+                                   SITE + f"firmware/{ex['id']}/{ex['id']}.app.bin", note[:118]]))
+    open(os.path.join(out, 'firmware', 'apps.txt'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    print('apps.txt:', len(lines) - 2, 'projects')
 
 
 def main():
@@ -150,6 +174,7 @@ def main():
                           'appVersion': hist[0]['v'] if hist else None, 'history': hist[:6]})
         groups.append({'title': g['title'], 'examples': items})
     os.makedirs(os.path.join(out, 'firmware'), exist_ok=True)
+    write_apps(out, groups)
     json.dump({'version': version, 'commit': sha, 'groups': groups}, open(os.path.join(out, 'firmware', 'index.json'), 'w'), indent=2)
     print('built', version, 'failed:', failed or 'none')
     return 1 if failed else 0

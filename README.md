@@ -60,7 +60,7 @@ then write a JogDeck Arduino program: snake, UP/DOWN turn, press pauses.
 
 ## Projects
 
-Every one is a finished program with its full source. Install it from Chrome or Edge in about a minute, no Arduino IDE needed. Each keeps a `CHANGELOG.md` of what changed in every version, and the [install page](https://lonely-binary.github.io/ESP32-S3-JogDeck/#updates) shows what's new.
+Every one is a finished program with its full source. Install it from Chrome or Edge in about a minute, no Arduino IDE needed. Each keeps a `CHANGELOG.md` of what changed in every version, and the [install page](https://lonely-binary.github.io/ESP32-S3-JogDeck/#updates) shows what's new. Once one is on your JogDeck, the rest come over Wi-Fi: hold the wheel UP while switching on to update it or swap it for another.
 
 <table>
 <tr>

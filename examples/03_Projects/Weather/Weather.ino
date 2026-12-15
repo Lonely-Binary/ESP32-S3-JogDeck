@@ -21,9 +21,10 @@
   Design: "Pixel Instrument" - fonts Pixelify Sans and VT323 (SIL OFL 1.1).
   MIT License - Lonely Binary
 */
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckSettings.h>
+#include <JogDeckApps.h>
 #include <WiFi.h>
 #include <time.h>
 #include "ui.h"
@@ -353,6 +354,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
 
   settings.list("cities", "Cities", "Melbourne",
                 "Up to 3 places, one per line. When a name is shared, add the country code: Melbourne, AU");

@@ -10,8 +10,9 @@
 // It remembers your time and goes to sleep when you leave it alone. Press the
 // wheel in or push it UP to wake it.
 
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 
 #define SLEEP_AFTER_MS  60000
 
@@ -83,6 +84,7 @@ void show() {
 void setup() {
     Serial.begin(115200);
     JogDeck.begin();
+    JogDeckApps.begin("Timer", APP_VERSION);  // hold the wheel UP at power-on: update, or install another project
     resetTimer();
 }
 

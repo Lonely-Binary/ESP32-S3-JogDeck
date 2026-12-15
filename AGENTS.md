@@ -336,6 +336,8 @@ Complete programs in https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main
 Each project folder has a README with its controls and a "Change it with AI" prompt that says which file holds what.
 Each project has a version, `#define APP_VERSION "1.2.0"` near the top of its `.ino`, and a `CHANGELOG.md`. When you change a project, raise the version (a new feature raises the middle number, a fix the last one) and add a line at the top of `CHANGELOG.md` saying what changed, in plain words.
 
+Every project also calls `JogDeckApps.begin(...)` right after `JogDeck.begin()` (`#include <JogDeckApps.h>`): `JogDeckApps.begin(settings)` when it has a `JogDeckSettings` page, otherwise `JogDeckApps.begin("FolderName", APP_VERSION)`. Then holding the wheel UP at power-on opens the Apps screen, which updates the program or installs another JogDeck project over Wi-Fi. Keep that line in programs you write, so the board can always be updated without a computer.
+
 ### Changing the 3D-printed case
 
 The case is made by FreeCAD scripts, so a change means editing a parameter and running a script, never editing

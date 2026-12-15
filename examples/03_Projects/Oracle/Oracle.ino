@@ -16,8 +16,9 @@
 // UP / DOWN until sent again.  shot = the screen as raw RGB565.  stat, seed N,
 // ts X (time runs X times as fast), mode N (menu entry N).
 
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <JogDeckSettings.h>
 #include "oracle_game.h"
 #include "sound.h"
@@ -200,6 +201,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb) { Serial.println("Oracle needs the screen buffer (PSRAM)."); for (;;) delay(1000); }
   rngState = esp_random() | 1;
