@@ -38,8 +38,9 @@
 
   MIT License - Lonely Binary
 */
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <JogDeckSettings.h>
 #include <Preferences.h>
 #include <WiFi.h>
@@ -1116,6 +1117,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb) {
     Serial.println("RateDesk needs the screen buffer (PSRAM: OPI PSRAM).");

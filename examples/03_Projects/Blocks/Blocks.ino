@@ -24,8 +24,9 @@
 // debug.h a serial test interface, both for testing.
 //
 // Board: ESP32-S3 DevKitC N16R8 (OPI PSRAM). MIT License - Lonely Binary
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <Preferences.h>
 #include "blocks.h"
 #include "bot.h"
@@ -116,6 +117,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin("Blocks", APP_VERSION);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb) {
     Serial.println("BLOCKS needs the screen buffer (PSRAM).");

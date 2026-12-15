@@ -26,8 +26,9 @@
 //   t 7       go to station 7                        stat    how it is going
 //   shot      the screen, as 284 x 76 RGB565 bytes after a line "SHOT 284 76"
 
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <JogDeckSettings.h>
 #include <WiFi.h>
 #include <time.h>
@@ -482,6 +483,7 @@ void setup() {
     Serial.begin(115200);
     JogDeck.display.setSpiHz(SPI_HZ);
     JogDeck.begin();
+    JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
 
     settings.list("stations", "Stations", DEFAULT_STATIONS,
                   "One a line: NAME | GENRE | http://stream (or NAME | http://stream). MP3 or AAC "

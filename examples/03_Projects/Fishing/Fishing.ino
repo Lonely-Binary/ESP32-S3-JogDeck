@@ -18,8 +18,9 @@
 //
 // The pictures come from art/make_assets.py, which writes assets.h.
 
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <Preferences.h>
 #include "gfx.h"
 #include "sound.h"
@@ -865,6 +866,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);            // faster than the default 8 MHz
   JogDeck.begin();
+  JogDeckApps.begin("Fishing", APP_VERSION);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb) {
     Serial.println("Fishing needs the screen buffer (PSRAM).");

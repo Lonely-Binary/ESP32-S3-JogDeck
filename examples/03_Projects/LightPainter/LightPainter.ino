@@ -20,8 +20,9 @@
 // Serial (921600): a test interface, see dbgCommand() at the end.
 //
 // MIT License - Lonely Binary
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <JogDeckSettings.h>
 #include "Canvas.h"
 #include "Patterns.h"
@@ -355,6 +356,7 @@ void setup() {
   Serial.begin(921600);
   JogDeck.display.setSpiHz(LP_SPI_HZ);
   JogDeck.begin();
+  JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
   JogDeck.brightness(MENU_BRIGHT);
   JogDeck.rgb(0, 0, 0);
   JogDeck.speaker.volume(70);

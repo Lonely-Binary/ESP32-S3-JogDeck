@@ -15,8 +15,9 @@
 // three of a kind), stars N, free (skip the minute), daily (daily bonus ready), sound 0-4,
 // clear (records), sleep.
 
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
+#include <JogDeckApps.h>
 #include <Preferences.h>
 #include "lr_game.h"
 #include "lr_render.h"
@@ -182,6 +183,7 @@ void setup() {
   Serial.begin(115200);
   JogDeck.display.setSpiHz(40000000);
   JogDeck.begin();
+  JogDeckApps.begin("LuckyReels", APP_VERSION);  // hold the wheel UP at power-on: update, or install another project
   fb = JogDeck.display.framebuffer();
   if (!fb) { Serial.println("Lucky Reels needs the screen buffer (PSRAM)."); for (;;) delay(1000); }
   load();
