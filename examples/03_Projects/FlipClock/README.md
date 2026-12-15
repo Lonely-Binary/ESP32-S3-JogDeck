@@ -108,10 +108,11 @@ My change: <describe it here>
   the alarm, cities (pick each one's time zone, add, remove, make one the first), time from the internet or
   by hand, **Sync now** (joins Wi-Fi, gets the time, Wi-Fi off again), date, time, 12 / 24 hour, seconds,
   cards (white with black digits, or black with white digits), flip sound and its volume, brightness, night
-  dimming, and **Phone settings** (joins Wi-Fi, then shows the page's code and address; Wi-Fi off again when
-  you leave). It closes by itself after 30 seconds.
+  dimming, **Phone settings** (joins Wi-Fi, then shows the page's code and address; Wi-Fi off again when
+  you leave), and **Apps** (update FlipClock, or install another JogDeck project, over Wi-Fi). It closes by
+  itself after 30 seconds.
 - **Sleep:** it never sleeps; it is a clock. Night dimming turns the screen down instead.
-- **Wi-Fi:** off except at power-on (until the time is set), Sync now, Phone settings, and a few seconds
+- **Wi-Fi:** off except at power-on (until the time is set), Sync now, Phone settings, Apps, and a few seconds
   once a day.
 - **Saved:** all settings, the seconds on / off and the city on screen are kept in flash. The time comes
   back from the internet after power-on. Set by hand, it keeps running while JogDeck has power (USB or

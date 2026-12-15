@@ -11,6 +11,8 @@
 //   hold        volume; then UP / DOWN, and press (or wait) to go back
 //   hold twice  (hold again in volume) the settings page's address and code;
 //               press to go back. The radio keeps playing.
+//   hold 3 times  (hold again on the address) APPS: press to update Radio, or
+//               install another project, over Wi-Fi; UP / DOWN / hold go back
 //
 // The first time, the screen shows a code: scan it with your phone, pick your
 // Wi-Fi on the page that opens, and JogDeck remembers it. After that the same
@@ -26,7 +28,7 @@
 //   t 7       go to station 7                        stat    how it is going
 //   shot      the screen, as 284 x 76 RGB565 bytes after a line "SHOT 284 76"
 
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -49,6 +51,7 @@
 #define VOLUME_MS       3000       // volume closes by itself after this
 #define ADDRESS_MS      180000     // the settings address closes by itself after this
 #define BOOT_ADDRESS_MS 5000       // ... and after joining the Wi-Fi at start
+#define APPS_MS         30000      // APPS closes by itself after this
 #define WIFI_WAIT_MS    15000      // Wi-Fi gone this long: show the setup code
 #define NIGHT_BRIGHT    12         // percent
 #ifndef REPORT_MS
@@ -204,6 +207,19 @@ Mode restingMode() {
 
 JogEvent fromSerial = JOG_NONE;          // the Serial Monitor can work the wheel too
 
+// APPS, pressed: the Apps screen takes the display and the wheel until the wheel
+// is held (an install restarts JogDeck instead). The stream stops first, so the
+// download has the Wi-Fi to itself; then the station starts again from scratch.
+void openApps() {
+    radio.stop();
+    radio.hiss(0);
+    JogDeckApps.open();
+    fromSerial = JOG_NONE;
+    addressUntil = 0;
+    stationWanted = true;                  // update() plays it again (paused stays paused)
+    setMode(MODE_CONNECT);
+}
+
 void handleWheel() {
     JogEvent e = JogDeck.jog();
     if (e == JOG_NONE && fromSerial != JOG_NONE) {
@@ -216,11 +232,16 @@ void handleWheel() {
         setMode(restingMode());
         return;
     }
-    if (mode == MODE_SETUP) {              // any touch closes the address
+    if (mode == MODE_SETUP) {              // any touch closes the address; hold: APPS
         if (addressUntil) {
             addressUntil = 0;
-            setMode(restingMode());
+            setMode(e == JOG_HOLD ? MODE_APPS : restingMode());
         }
+        return;
+    }
+    if (mode == MODE_APPS) {               // press: the Apps screen; anything else: back
+        if (e == JOG_CENTER) openApps();
+        else setMode(restingMode());
         return;
     }
 
@@ -313,6 +334,9 @@ void update() {
             break;
         case MODE_VOLUME:
             if (now - volumeAt >= VOLUME_MS) setMode(restingMode());
+            break;
+        case MODE_APPS:
+            if (in >= APPS_MS) setMode(restingMode());
             break;
         case MODE_NIGHT:
             if (radio.state() != RadioStream::PLAYING || paused) setMode(restingMode());
@@ -411,6 +435,7 @@ void draw() {
     v.setupTop = online ? "SETTINGS PAGE" : "NO WI-FI";
     v.setupBig = online ? ip : "SCAN TO SET UP";
     v.setupLine = setupLine;
+    if (mode == MODE_SETUP && addressUntil && (now / 3000) % 2) v.setupLine = "HOLD FOR APPS";   // every 3 s
 
     drawScreen(v, frame);
     JogDeck.display.pushImage(0, 0, SCREEN_W, SCREEN_H, frame);
@@ -422,7 +447,7 @@ void draw() {
 
 void report() {
     static const char *states[] = {"idle", "connecting", "buffering", "playing", "failed"};
-    static const char *modes[] = {"play", "pause", "tune", "connect", "fail", "volume", "low", "night", "setup"};
+    static const char *modes[] = {"play", "pause", "tune", "connect", "fail", "volume", "low", "night", "setup", "apps"};
     static uint32_t lastReceived = 0, lastAt = 0;
     uint32_t received = radio.received(), now = millis();
     uint32_t kbit = lastAt ? (received - lastReceived) * 8 / (now - lastAt + 1) : 0;

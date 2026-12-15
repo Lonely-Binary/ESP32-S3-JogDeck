@@ -80,6 +80,7 @@ My change: <describe it here>
 | press (title) | start |
 | UP / DOWN (title) | start level 1-15 (UP is higher) |
 | hold 0.6 s (title) | sound HIGH, LOW, OFF |
+| keep holding to 3 s (title) | APPS: update this game or install another over Wi-Fi. HOLD FOR APPS and a bar show from 1.2 s, and the sound stays as it was. Hold there to come back |
 | press (game over) | back to the title, after a moment |
 
 Points: 100, 300, 500 or 800 times the level for 1 to 4 columns, plus 1 for each cell of soft drop and 2 for each cell of hard drop.

@@ -12,7 +12,8 @@
     up / down          ticker: stop, and show that symbol in detail
                        one big / take turns: the previous / next symbol
     hold               a menu - SETTINGS PAGE (its address and a code to
-                       scan), VIEW, COLORS, UPDATE NOW, ADD WI-FI, BACK
+                       scan), APPS (update or install over Wi-Fi), VIEW,
+                       COLORS, UPDATE NOW, ADD WI-FI, BACK
     in detail          up / down: previous / next, press: back,
                        hold: chart range 1D, 1W, 1M
 
@@ -40,7 +41,7 @@
 
   MIT License - Lonely Binary
 */
-#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.4.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -471,6 +472,23 @@ static void openMenu() {
   v.screen = S_MENU;
 }
 
+// APPS: the library's own screen, to update Ticker or install another project.
+// Installing restarts JogDeck; otherwise it comes back here, wheel let go, and
+// the menu is drawn again from scratch.
+static void openApps() {
+  JogDeckApps.open();
+  uint32_t now = millis();
+  lastInput = now;                         // the 20 s menu timeout counts from now
+  lastFrame = 0;                           // draw at once
+  scrollAt = now;
+  turnAt = now;
+  v.brightUntil = 0;
+  v.hintUntil = 0;
+  dbgQueued = JOG_NONE;                    // serial-debug wheel moves from before
+  dbgRepeat[0] = dbgRepeat[1] = false;
+  v.screen = S_MENU;
+}
+
 static void handle(JogEvent e) {
   if (e == JOG_NONE) return;
   uint32_t now = millis();
@@ -526,27 +544,30 @@ static void handle(JogEvent e) {
     else if (e == JOG_HOLD) v.screen = S_TICKER;
     else if (e == JOG_CENTER) {
       switch (v.menuSel) {
-        case 0:
+        case MR_SETTINGS:
           strlcpy(v.infoTitle, "SETTINGS PAGE", sizeof v.infoTitle);
           v.screen = S_INFO;
           infoUntil = now + 180000;            // three minutes, or until the wheel moves
           break;
-        case 1:                                // the view: stays in the menu to show it
+        case MR_APPS:
+          openApps();
+          break;
+        case MR_VIEW:                          // the view: stays in the menu to show it
           v.mode = (ViewMode)((v.mode + 1) % 3);
           settings.set("view", (long)v.mode);
           turnAt = now;
           break;
-        case 2:
+        case MR_COLORS:
           v.redUp = !v.redUp;
           settings.set("colors", v.redUp ? 1L : 0L);
           v.hintUntil = now + 1500;
           v.screen = S_TICKER;
           break;
-        case 3:
+        case MR_UPDATE:
           Market::refreshNow();
           v.screen = S_TICKER;
           break;
-        case 4:
+        case MR_WIFI:
           settings.openSetup();
           v.screen = S_TICKER;
           break;

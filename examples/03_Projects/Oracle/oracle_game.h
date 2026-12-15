@@ -25,8 +25,8 @@ struct OList { char name[ITEM_LEN + 1]; uint8_t n; char item[MAX_ITEMS][ITEM_LEN
 static OList g_lists[MAX_LISTS];
 static int g_nLists = 0;
 
-// The mode menu: every list, then TAROT, then FORTUNE
-static const char *g_menu[MAX_LISTS + 2];
+// The mode menu: every list, then TAROT, then FORTUNE (the sketch adds SETTINGS and APPS after them)
+static const char *g_menu[MAX_LISTS + 4];
 static int g_nMenu = 0;
 
 static void copyField(char *dst, const char *src, int max) {

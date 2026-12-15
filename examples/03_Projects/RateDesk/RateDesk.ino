@@ -14,7 +14,7 @@
               and which way (AUD -> CNY or CNY -> AUD)
   Each currency keeps its own period, amount and way round.
   Hold the wheel on RATE or TREND: the menu - SWAP, ALERT, SOUND, BRIGHTNESS,
-  UP COLOR, UPDATE NOW, PHONE SETTINGS. In the menu, hold goes back.
+  UP COLOR, UPDATE NOW, PHONE SETTINGS, APPS. In the menu, hold goes back.
   Auto rotate (phone page): RATE goes on to the next currency every 10 or
   30 s while nobody touches the wheel.
 
@@ -38,7 +38,7 @@
 
   MIT License - Lonely Binary
 */
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -655,8 +655,9 @@ static void convertView() {
 }
 
 // ── Menu ────────────────────────────────────────────────────────────────────
-enum Item { I_SWAP, I_ALERT, I_SOUND, I_BRIGHT, I_COLOR, I_UPDATE, I_PHONE, I_COUNT };
-static const char *const ITEMS[] = {"SWAP", "ALERT", "SOUND", "BRIGHTNESS", "UP COLOR", "UPDATE NOW", "PHONE SETTINGS"};
+enum Item { I_SWAP, I_ALERT, I_SOUND, I_BRIGHT, I_COLOR, I_UPDATE, I_PHONE, I_APPS, I_COUNT };
+static const char *const ITEMS[] = {"SWAP", "ALERT", "SOUND", "BRIGHTNESS", "UP COLOR", "UPDATE NOW", "PHONE SETTINGS", "APPS"};
+static_assert(sizeof ITEMS / sizeof ITEMS[0] == I_COUNT, "one label for each menu item");
 static char valueText[I_COUNT][24];
 static const char *values[I_COUNT];
 static int menuSel = 0;
@@ -680,6 +681,8 @@ static void menuValues() {
   else if (updateFailed) snprintf(valueText[I_UPDATE], 24, "OFFLINE · %s", v.date);
   else snprintf(valueText[I_UPDATE], 24, "ECB %s", v.date);
   valueText[I_PHONE][0] = 0;
+  if (JogDeckApps.updateAvailable()) snprintf(valueText[I_APPS], 24, "NEW %s", JogDeckApps.latest());
+  else valueText[I_APPS][0] = 0;
   for (int i = 0; i < I_COUNT; i++) values[i] = valueText[i];
 }
 
@@ -790,6 +793,21 @@ static void alertHelpText() {
 // ── The wheel ───────────────────────────────────────────────────────────────
 static uint32_t lastStepAt = 0;
 static int stepRun = 0;
+static bool drawNow = false;               // draw the next frame straight away
+
+// APPS: the library's own screen, to update RateDesk or install another project.
+// It joins Wi-Fi if needed and turns it off again; installing restarts JogDeck.
+// Otherwise it comes back here, wheel let go, with the screen to draw again.
+static void openApps() {
+  JogDeckApps.open();
+  uint32_t now = millis();
+  lastInput = now;                         // the 30 s menu timeout and the idle look count from now
+  lastStepAt = 0;
+  stepRun = 0;
+  JogDeck.brightness(cfg.bright);
+  setMode(M_MENU, now);
+  drawNow = true;                          // the Apps screen drew over everything
+}
 
 static void wheelHome(JogEvent e, uint32_t now) {
   if (e == JOG_CENTER) { page = (page + 1) % 3; uiEnter(now); play(S_CLICK); return; }   // RATE > TREND > CONVERT
@@ -836,6 +854,7 @@ static void wheelMenu(JogEvent e, uint32_t now) {
       case I_COLOR: openOptions(O_COLOR, now); break;
       case I_UPDATE: startUpdate(now); page = P_RATE; setMode(M_HOME, now); break;
       case I_PHONE: wifiUp(); phoneUntil = 0; setMode(M_PHONE, now); break;
+      case I_APPS: openApps(); break;
     }
   }
 }
@@ -1281,7 +1300,8 @@ void loop() {
   static uint32_t lastFrame = 0;
   static bool moving = true;
   uint32_t gap = moving ? 33 : 250;
-  if (now - lastFrame < gap && e == JOG_NONE) { delay(1); return; }
+  if (now - lastFrame < gap && e == JOG_NONE && !drawNow) { delay(1); return; }
+  drawNow = false;
   lastFrame = now;
   moving = uiDraw(fb, v, now);
   if (v.screen == UI_SETUP || (v.screen == UI_PHONE && isOnline())) {

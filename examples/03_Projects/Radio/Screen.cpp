@@ -269,6 +269,13 @@ static void drawSetup(const View &v) {
     text(FONT_SMALL, 84, 56, v.setupLine ? v.setupLine : "", mix(SETUP, 0.7f), 0, 1.0f, 84, 280);
 }
 
+// APPS: the settings screen's colours, without the code
+static void drawApps() {
+    text(FONT_SMALL, 6, 5, "UPDATE, OR INSTALL ANOTHER", AMBER);
+    text(FONT_BIG, 5, 20, "APPS", SETUP, mix(SETUP, 0.6f));
+    text(FONT_SMALL, 6, 56, "PRESS TO OPEN   HOLD TO GO BACK", mix(SETUP, 0.7f));
+}
+
 static void drawNight(const View &v, uint32_t C, uint32_t tk) {
     rect(0, 0, W, H, BLACK);
     text(FONT_CLOCK, 6, 2, v.clock, mix(C, 0.32f, BLACK));
@@ -295,6 +302,7 @@ void drawScreen(const View &v, uint16_t *px) {
 
     rect(0, 0, W, H, BG);
     if (m == MODE_SETUP) drawSetup(v);
+    else if (m == MODE_APPS) drawApps();
     else if (m == MODE_NIGHT) drawNight(v, C, tk);
     else {
         statusBar(v, C, tk);

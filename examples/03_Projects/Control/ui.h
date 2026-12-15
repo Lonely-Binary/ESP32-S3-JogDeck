@@ -18,6 +18,10 @@ struct UiIcon  { uint8_t w, h; const uint8_t *bits; };
 // ── The modes ────────────────────────────────────────────────────────────────
 enum Mode : uint8_t { M_VOLUME, M_MEDIA, M_SCROLL, M_TIMELINE, M_SLIDES, MODE_COUNT };
 
+// The picker's cards: the modes, then APPS (update this program, or install another, over Wi-Fi)
+#define PICK_APPS  MODE_COUNT
+#define PICK_COUNT (MODE_COUNT + 1)
+
 // What the screen is showing
 enum Screen : uint8_t {
   S_MODE,       // a mode, waiting for the wheel
@@ -50,7 +54,7 @@ struct UiState {
   uint32_t lastActAt = 0;
 
   // the mode picker
-  uint8_t  pick = 0;               // the mode under the cursor
+  uint8_t  pick = 0;               // the card under the cursor: a mode, or PICK_APPS
   float    pickFrom = 0, pickTo = 0;
   uint32_t pickAt = 0;
 

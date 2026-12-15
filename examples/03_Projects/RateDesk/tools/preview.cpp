@@ -178,9 +178,9 @@ int main(int argc, char **argv) {
   uiDraw(fb, v, t); uiDraw(fb, v, t + 150); save("06_alert"); t += 3000;
   v.rate = 4.7312f;
   // menu
-  static const char *items[] = {"SWAP", "ALERT", "SOUND", "BRIGHTNESS", "UP COLOR", "UPDATE NOW", "PHONE SETTINGS"};
-  static const char *values[] = {"AUD → CNY", "AUD ≥ 4.8000", "MID", "80%", "RED UP", "ECB 14 DEC", ""};
-  v.screen = UI_MENU; v.items = items; v.values = values; v.itemCount = 7; v.sel = 0;
+  static const char *items[] = {"SWAP", "ALERT", "SOUND", "BRIGHTNESS", "UP COLOR", "UPDATE NOW", "PHONE SETTINGS", "APPS"};
+  static const char *values[] = {"AUD → CNY", "AUD ≥ 4.8000", "MID", "80%", "RED UP", "ECB 14 DEC", "", ""};
+  v.screen = UI_MENU; v.items = items; v.values = values; v.itemCount = 8; v.sel = 0;
   shot(v, "07_menu", t);
   v.sel = 1;
   for (int i = 0; i * 40 <= 200; i++) { uiDraw(fb, v, t + i * 40); char nm[32]; snprintf(nm, sizeof nm, "m_menu_%03d", i); save(nm); }

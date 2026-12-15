@@ -2,6 +2,10 @@
 
 What changed in each version of FlipClock, newest first. The version is also in `FlipClock.ino` (`APP_VERSION`) and at the foot of the phone settings page.
 
+## 1.5.0 · 2026-12-15
+
+- Apps in the menu: update this program, or install another, over Wi-Fi.
+
 ## 1.4.0 · 2026-12-15
 
 - Apps: hold the wheel UP while switching on to update this program, or swap it for another JogDeck project, over Wi-Fi. The phone settings page has a new Software card that does the same.

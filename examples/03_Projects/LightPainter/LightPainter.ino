@@ -8,7 +8,8 @@
 //   up / down     choose a pattern
 //   press         count down 3-2-1 (a beep each second), then paint;
 //                 press while painting to stop
-//   hold          settings: speed, brightness, repeats, mirror, phone upload
+//   hold          settings: speed, brightness, repeats, mirror, phone upload,
+//                 apps (update this program, or install another, over Wi-Fi)
 //
 // From a phone (settings -> PHONE): upload your own pictures (PNG, JPEG, BMP;
 // any size, JogDeck scales them to 284 pixels tall), type words to paint, and
@@ -20,7 +21,7 @@
 // Serial (921600): a test interface, see dbgCommand() at the end.
 //
 // MIT License - Lonely Binary
-#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -54,8 +55,8 @@ static void readValues() {
 // ── state ───────────────────────────────────────────────────────────────────
 static State state = SELECT;
 static int sel = 0;                 // the pattern chosen
-static int page = 0;                // settings page: speed, bright, loop, mirror, phone
-static const int PAGES = 5;
+static int page = 0;                // settings page: speed, bright, loop, mirror, phone, apps
+static const int PAGE_PHONE = 4, PAGE_APPS = 5, PAGES = 6;
 static uint32_t stateAt = 0;        // when the state began
 static uint32_t chevAt = 0;         // chevron flash: when, and which
 static bool chevUp = false;
@@ -65,6 +66,7 @@ static bool needDraw = true;
 
 static JogEvent input();            // the wheel, or the serial port
 static void dbgPoll();
+static void dbgRelease();           // forget serial pushes still waiting
 static uint32_t dbgShotAtMs = 0;    // a shot this far into the next painting
 
 static void go(State s) {
@@ -142,8 +144,8 @@ static void drawSelect() {
 }
 
 static void drawSettings() {
-  static const char *LABEL[] = {"SPEED", "BRIGHT", "LOOP", "MIRROR", "PHONE"};
-  static const char *UNIT[] = {"COL/S", "%", "TIMES", "L<>R", "UPLOAD"};
+  static const char *LABEL[PAGES] = {"SPEED", "BRIGHT", "LOOP", "MIRROR", "PHONE", "APPS"};
+  static const char *UNIT[PAGES] = {"COL/S", "%", "TIMES", "L<>R", "UPLOAD", "VERSION"};
   clear();
   drawChevrons();
   int x0 = (PW - (PAGES * 10 - 4)) / 2;
@@ -159,12 +161,17 @@ static void drawSettings() {
     case 1: snprintf(b, sizeof b, "%d", BRIGHTS[val.bright]); break;
     case 2: snprintf(b, sizeof b, "%d", LOOPS[val.loops]); break;
     case 3: strcpy(b, val.mirror ? "ON" : "OFF"); break;
-    default: strcpy(b, "WEB"); break;
+    case PAGE_PHONE: strcpy(b, "WEB"); break;
+    default:                              // APPS: this version, as 1.3
+      snprintf(b, sizeof b, "%s", APP_VERSION);
+      if (strrchr(b, '.') > strchr(b, '.')) *strrchr(b, '.') = 0;
+      if (textWidth(F_VALUE, b) > 64) strcpy(b, "NEW");
+      break;
   }
   textCentered(F_VALUE, 124, b, COL_CREAM);
   textCentered(F_SMALL, 188, UNIT[page], COL_DIM);
   textCentered(F_SMALL, 228, "PRESS", COL_DIM);
-  textCentered(F_SMALL, 244, page == 4 ? "OPEN" : "CHANGE", COL_DIM);
+  textCentered(F_SMALL, 244, page >= PAGE_PHONE ? "OPEN" : "CHANGE", COL_DIM);
   textCentered(F_SMALL, 266, "HOLD=EXIT", COL_FAINT);
 }
 
@@ -350,6 +357,22 @@ static void rebuildList() {
 
 static bool wifiStarted = false;
 
+// APPS, the last settings page: the library's Apps screen (update this program, or install
+// another JogDeck project, over Wi-Fi). It draws on the screen itself and comes back when the
+// wheel is held (an install restarts JogDeck instead); then the APPS page is drawn again.
+static void openApps() {
+  JogDeck.speaker.stop();
+  JogDeck.rgb(0, 0, 0);
+  JogDeck.brightness(MENU_BRIGHT);
+  dbgRelease();
+  JogDeckApps.open();
+  JogDeck.brightness(MENU_BRIGHT);
+  JogDeck.stayAwake();                    // the 5-minute sleep timer starts again from now
+  chevAt = 0;
+  page = PAGE_APPS;
+  go(SETTINGS);                           // the whole page, drawn again
+}
+
 // ── setup and loop ──────────────────────────────────────────────────────────
 void setup() {
   Serial.setRxBufferSize(16384);   // room for files sent with "put"
@@ -400,7 +423,8 @@ void loop() {
         chevAt = now; chevUp = e == JOG_UP;
         needDraw = true;
       } else if (e == JOG_CENTER) {
-        if (page == 4) go(PHONE);
+        if (page == PAGE_PHONE) go(PHONE);
+        else if (page == PAGE_APPS) openApps();
         else { changeValue(); needDraw = true; }
       } else if (e == JOG_HOLD) go(SELECT);
       break;
@@ -424,7 +448,7 @@ void loop() {
       if (e == JOG_HOLD || e == JOG_CENTER) {
         settings.end();
         wifiStarted = false;
-        page = 4;
+        page = PAGE_PHONE;
         go(SETTINGS);
       }
       break;
@@ -511,6 +535,11 @@ static JogEvent input() {
   e = dbgQueue[0];
   memmove(dbgQueue, dbgQueue + 1, --dbgN * sizeof(JogEvent));
   return e;
+}
+
+static void dbgRelease() {
+  dbgHoldDir = 0;
+  dbgN = 0;
 }
 
 static void dbgPush(JogEvent e) {

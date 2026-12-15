@@ -10,6 +10,8 @@
 //   saveBest(score)    a new high score, keep it
 //   saveOptions()      start level or sound changed, keep them
 // and calls control() with the lever and tick() + render() every frame.
+// When g.wantApps turns true (a 3 s hold on the title) the sketch opens the
+// Apps screen, then clears it.
 #pragma once
 
 #include <stdint.h>
@@ -41,6 +43,8 @@ const uint32_t TAP_MAX = 220;      // shorter press = rotate
 const uint32_t SOFT_STEP = 28;     // soft drop: one cell per this, while held
 const uint32_t HARD_AT = 600;      // still held: hard drop
 const uint32_t PAUSE_AT = 1500;    // still held: pause
+const uint32_t APPS_HINT = 1200;   // title, still held: "HOLD FOR APPS"
+const uint32_t APPS_AT = 3000;     // title, still held: the Apps screen
 const uint32_t LOCK_MS = 450;      // time on the ground before a piece locks
 const int LOCK_RESETS = 15;
 
@@ -95,6 +99,8 @@ struct Game {
   uint32_t fallT = 0, lockT = 0; int moves = 0;
   int msg = 0; uint32_t msgT = 0;  // title: 1 start level, 2 sound, shown for a while
   uint32_t pieces = 0;             // counts spawned pieces (for the autoplayer)
+  uint32_t appsT = 0;              // title: how long the press has been held, for APPS
+  bool wantApps = false;           // the sketch opens the Apps screen
 };
 static Game g;
 
@@ -144,6 +150,7 @@ static void spawn() {
 
 static void toTitle() {
   g.screen = TITLE; g.t = 0; g.anim = A_NONE; g.banner = B_NONE; g.hasPiece = false; g.charge = 0; g.msg = 0;
+  g.appsT = 0;
 }
 
 static void start() {
@@ -300,6 +307,7 @@ struct Lever {
   uint32_t upT = 0, upNext = 0, downT = 0, downNext = 0;
   uint32_t ctrT = 0, softAcc = 0;
   bool dropped = false, block = true;   // block: ignore the press until it is let go
+  bool apps = false; int appsSound = 0; // a press that began on the title, and the sound then
 };
 static Lever lv;
 
@@ -331,7 +339,20 @@ static void control(bool up, bool down, bool ctr, uint32_t dt) {
   repeatDir(up, lv.up, lv.upT, lv.upNext, dt, -1);
   repeatDir(down, lv.down, lv.downT, lv.downNext, dt, 1);
 
-  if (ctr && !lv.ctr) { lv.ctrT = 0; lv.softAcc = 0; lv.dropped = false; }
+  if (ctr && !lv.ctr) {
+    lv.ctrT = 0; lv.softAcc = 0; lv.dropped = false;
+    lv.apps = !lv.block && g.screen == TITLE; lv.appsSound = g.sound; g.appsT = 0;
+  }
+  // Title: keep holding past the sound change and at 3 s the Apps screen opens.
+  // That press was not meant for the sound, so it goes back to what it was.
+  if (ctr && lv.apps && g.screen == TITLE) {
+    g.appsT += dt;
+    if (g.appsT >= APPS_AT) {
+      if (g.sound != lv.appsSound) { g.sound = lv.appsSound; saveOptions(); }
+      lv.apps = false; lv.block = true; g.appsT = 0; g.msg = 0;
+      g.wantApps = true;
+    }
+  }
   if (ctr && !lv.block) {
     lv.ctrT += dt;
     if (g.screen == PLAY) {
@@ -366,6 +387,7 @@ static void control(bool up, bool down, bool ctr, uint32_t dt) {
     lv.dropped = false;
     g.charge = 0;
   }
+  if (!ctr) { lv.apps = false; g.appsT = 0; }
   if (!ctr) lv.block = false;
   lv.ctr = ctr;
   if (g.screen != PLAY) g.charge = 0;
@@ -554,7 +576,11 @@ static void drawTitle() {
   int bw = text("BLOCKS", 72, 36, true, COL_TEXT);
   R(72, 40, bw, 2, TUBE[0]);
   char b[24];
-  if (g.msg == 1) {
+  if (g.appsT >= APPS_HINT) {
+    int w = text("HOLD FOR APPS", 72, 68, false, COL_CYAN);
+    R(72, 71, w, 2, COL_SEG);
+    R(72, 71, w * (g.appsT - APPS_HINT) / (APPS_AT - APPS_HINT), 2, COL_CYAN);
+  } else if (g.msg == 1) {
     snprintf(b, sizeof b, "START LV %02d", g.startLevel);
     text(b, 72, 68, false, COL_GOLD);
   } else if (g.msg == 2) {

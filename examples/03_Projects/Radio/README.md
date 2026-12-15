@@ -72,17 +72,18 @@ My change: <describe it here>
 
 ## How to use it
 
-| Wheel | Playing | Volume screen |
-|---|---|---|
-| UP | the next station: the pointer slides along the dial | louder (5 a step) |
-| DOWN | the previous station | softer |
-| press | pause / play | back |
-| hold | the volume screen | the settings page's code and address |
+| Wheel | Playing | Volume screen | Settings address |
+|---|---|---|---|
+| UP | the next station: the pointer slides along the dial | louder (5 a step) | back |
+| DOWN | the previous station | softer | back |
+| press | pause / play | back | back |
+| hold | the volume screen | the settings page's code and address | APPS |
 
 - A station plays once the pointer has landed, so you can flick past a few without waiting. CH 05/12 and the genre show at the top, the song title (if the station sends one; not for NEWS) under the name.
 - A station that does not answer shows NO SIGNAL; it skips to the next one after 3 seconds, or at once when you press.
 - The volume screen closes by itself after 3 seconds.
-- The settings address screen shows the code, the address as a number and `jogdeck.local`. The radio keeps playing. Any wheel move goes back; it closes by itself after 3 minutes.
+- The settings address screen shows the code, the address as a number and `jogdeck.local`. The radio keeps playing. UP, DOWN or press goes back; it closes by itself after 3 minutes.
+- **APPS** (hold on the settings address): press to open the Apps screen, to update Radio or install another JogDeck project over Wi-Fi. The radio stops while it is open and starts the station again when you hold the wheel to leave. On APPS itself, UP, DOWN or hold goes back; it closes by itself after 30 seconds.
 - **Night clock.** Left alone while it plays (2 minutes by default), the screen dims to a big clock. The first touch only wakes it.
 - **Sleep.** Paused and left alone (10 minutes by default), JogDeck goes to sleep. Press or push UP to start it again; it plays the station it was on.
 - **Wi-Fi.** If the Wi-Fi is gone for 15 seconds, it opens `JogDeck-XXXX` and shows the code, and goes back to playing when the Wi-Fi returns.

@@ -93,6 +93,7 @@ My change: <describe it here>
 | SOUND | press steps OFF / LOW / MID / HIGH / MAX (default HIGH) |
 | RESET STARS | press, then press again within 3 s: back to 100 stars and a bet of 1. The records stay |
 | PAY TABLE | 4 pages, UP / DOWN turn them, press or hold to go back |
+| APPS | update this program, or install another JogDeck project, over Wi-Fi. The first time it shows a QR code to set up Wi-Fi. Hold to come back |
 
 **Pays** (times the bet):
 

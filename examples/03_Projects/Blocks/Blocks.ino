@@ -12,7 +12,8 @@
 //              keep holding   1.5 s: pause
 //   Paused     tap resume,  hold 0.6 s back to the title
 //   Title      tap start,   up / down start level 1-15,  hold 0.6 s sound
-//              high / low / off
+//              high / low / off,  keep holding to 3 s: APPS (update this
+//              game or install another over Wi-Fi; hold there to come back)
 //   Game over  tap (after a moment) back to the title
 //
 // The best score, start level and sound are kept when the power is off.
@@ -24,7 +25,7 @@
 // debug.h a serial test interface, both for testing.
 //
 // Board: ESP32-S3 DevKitC N16R8 (OPI PSRAM). MIT License - Lonely Binary
-#define APP_VERSION "1.1.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.2.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <Preferences.h>
@@ -112,6 +113,21 @@ static void sfx(int id) {
   }
 }
 
+// The Apps screen draws on the display itself and waits for the wheel. When it
+// comes back, start the title again from a clean slate.
+static void openApps() {
+  blk::g.wantApps = false;
+  JogDeck.speaker.stop();
+  jingleUntil = 0;
+  ledK = 0;
+  JogDeck.rgb(0, 0, 0);
+  JogDeckApps.open();                  // installing restarts JogDeck instead
+  JogDeck.speaker.stop();
+  blk::lv = blk::Lever();              // the wheel counts again once it is let go
+  blk::toTitle();
+  JogDeck.stayAwake();
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
@@ -151,6 +167,7 @@ void loop() {
   bool down = JogDeck.held(JOG_DOWN) || dbgHeld(1) || bd;
   bool ctr = JogDeck.held(JOG_CENTER) || dbgHeld(2) || bc;
   blk::control(up, down, ctr, dt);
+  if (blk::g.wantApps) { openApps(); return; }
   blk::tick(dt);
   blk::render();
   updateLed(dt);

@@ -401,7 +401,23 @@ static void setupScreen(const View &v) {
   if (v.saved) lbl("SAVED", LBL1, pal(PH_BREAK).blk);
   drawSmall(fb, v.msg1, x, 26, WHITE);
   drawSmall(fb, v.msg2, x, 42, GRAY);
-  lbl("PRESS \x7f BACK", CTA2, WHITE);
+  // every 3 s the bottom line tells how to reach APPS
+  lbl((v.t / 3000) % 2 == 0 ? "PRESS \x7f BACK" : "HOLD \x7f APPS", CTA2, WHITE);
+}
+
+// APPS (hold on the settings screen): update Focus, or install another project, over Wi-Fi
+static void appsScreen(const View &v) {
+  rect(0, 0, SW, SH, BG);
+  bigWord("APPS", PAD, pal(PH_FOCUS).blk);
+  lbl("UPDATE", LBL1, GRAY);
+  lbl("OR INSTALL", LBL2, GRAY);
+  if ((v.t / 3000) % 2 == 0) {
+    lbl("PRESS TO", CTA1, WHITE);
+    lbl("OPEN", CTA2, WHITE);
+  } else {
+    lbl("HOLD TO", CTA1, WHITE);
+    lbl("GO BACK", CTA2, WHITE);
+  }
 }
 
 // Joining Wi-Fi to set the clock, or to open the settings page
@@ -428,6 +444,7 @@ void drawView(uint16_t *buf, const View &v) {
     case SCR_BATTERY: battery(v); break;
     case SCR_SETUP:   setupScreen(v); break;
     case SCR_WIFI:    wifi(v); break;
+    case SCR_APPS:    appsScreen(v); break;
     default:          rect(0, 0, SW, SH, BLACK); break;
   }
   pressBar(v);

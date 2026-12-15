@@ -78,14 +78,14 @@ Hold JogDeck upright, wheel on top. The menu is drawn that way up.
 | Wheel | In the menu | In the settings | While painting |
 |---|---|---|---|
 | UP / DOWN | choose a pattern | the last / next setting | - |
-| press | count down 3-2-1, then paint | change the value (or open PHONE) | stop |
+| press | count down 3-2-1, then paint | change the value (or open PHONE or APPS) | stop |
 | hold | settings | back to the menu | stop |
 
 - **Menu**: the pattern's preview (it pans across a wide one), its name, how long it paints at the speed you set, and its kind (TEXT, SHAPE, PIXEL, NAME, PHOTO, WORDS).
 - **Countdown**: 3-2-1 with a beep each second. "STEP OUT": get into place. Press or hold to call it off.
 - **Painting**: a higher beep starts it, and the screen shows nothing but the pattern. Two falling beeps end it (a low beep if you stopped it).
 - **After**: the screen stays dark until you touch the wheel, so a camera that is still open records nothing more. Then **DONE** (or **STOP**) shows how long it took: press to paint again, UP / DOWN for the menu, hold for the settings.
-- **Settings** on JogDeck, one page each: **SPEED** (60, 90, 120, 180, 240 columns per second), **BRIGHT** (25, 50, 75, 100 % while painting), **LOOP** (paint it 1, 2, 3 or 5 times), **MIRROR** (left to right, for walking right to left), **PHONE** (the settings page, below).
+- **Settings** on JogDeck, one page each: **SPEED** (60, 90, 120, 180, 240 columns per second), **BRIGHT** (25, 50, 75, 100 % while painting), **LOOP** (paint it 1, 2, 3 or 5 times), **MIRROR** (left to right, for walking right to left), **PHONE** (the settings page, below), **APPS** (shows this version; press to update LightPainter, or install another JogDeck project, over Wi-Fi; hold to come back, with Wi-Fi off again).
 - **Saved**: every setting, your pictures and your words stay after power-off. The pattern you chose does not.
 - **Sleep**: after 5 minutes untouched (and the phone page closed) it sleeps. Press or push UP to wake it.
 - **Light**: the RGB light stays off, so it never shows in the photo. The menu is at half brightness, easy on the eyes in the dark.

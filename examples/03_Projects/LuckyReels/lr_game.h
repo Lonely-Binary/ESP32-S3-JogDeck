@@ -54,7 +54,7 @@ enum Sfx {
   SFX_LEVER, SFX_TICK, SFX_STOP, SFX_TENSION, SFX_WIN, SFX_NOWIN, SFX_COIN, SFX_BIG, SFX_JACKPOT,
   SFX_BET, SFX_MENU, SFX_SELECT, SFX_BONUS, SFX_FREE, SFX_EMPTY
 };
-enum MenuItem { MI_STATS, MI_SOUND, MI_RESET, MI_PAYS, MI_COUNT };
+enum MenuItem { MI_STATS, MI_SOUND, MI_RESET, MI_PAYS, MI_APPS, MI_COUNT };
 
 struct Records { int32_t best, bigWin, spins, jackpots; };
 
@@ -124,6 +124,7 @@ struct Game {
   int page = 0, pageFrom = 0;
   uint32_t pageT0 = 0;
   Scr payBack = SC_MENU;
+  bool appsWanted = false;       // APPS picked: the sketch opens the Apps screen
 
   // free stars
   uint32_t freeT0 = 0;
@@ -237,6 +238,7 @@ struct Game {
             go(SC_GAME);
           } else { confirmUntil = now + 3000; play(SFX_SELECT); }
           break;
+        case MI_APPS: appsWanted = true; play(SFX_SELECT); break;
       }
     }
   }

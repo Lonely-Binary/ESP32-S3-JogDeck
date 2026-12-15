@@ -102,6 +102,7 @@ My change: <describe it here>
 | Item | Does |
 |---|---|
 | SETTINGS PAGE | the code to scan, the address (as a number and `jogdeck.local`) and the Wi-Fi it is on. Any wheel move goes back; it closes by itself after 3 minutes |
+| APPS | update Ticker, or install another JogDeck project, over Wi-Fi. UP / DOWN to look, press to install, hold to come back to the menu |
 | VIEW | Scroll, One big or Take turns; press again for the next. Saved |
 | COLORS: GREEN UP / RED UP | swaps the up and down colours, saves it and shows which is which for 1.5 s |
 | UPDATE NOW | asks for new prices now |

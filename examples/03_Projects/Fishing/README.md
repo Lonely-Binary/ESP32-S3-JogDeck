@@ -82,6 +82,7 @@ My change: <describe it here>
 | hold UP (fight) | give line: it eases off fast, but the fish swims away |
 | press (catch card, got away) | next cast |
 | UP or DOWN (title) | the fish book: UP and DOWN turn the 8 pages, press goes back |
+| press (APPS, the book's last page) | APPS: update this game or install another over Wi-Fi. Hold there to come back to the title |
 
 The fight is lost if the line stays at full tension (SNAP!), stays slack for 3 seconds, or the fish swims off the left edge. The line, the rod and the screen edge turn red when it is too tight: let go.
 A catch shows its card with the weight and "NEW RECORD" if it beats your best.
