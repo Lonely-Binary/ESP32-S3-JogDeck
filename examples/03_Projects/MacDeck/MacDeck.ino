@@ -12,7 +12,7 @@
   for 5 minutes, or Time Machine has not backed up for a week.
 
   The Mac side is a small menu-bar app, JogDeck Helper (signed and
-  notarised): lonelybinary.com/macdeck. The two find each other on the
+  notarised): the latest GitHub Release of this repository. The two find each other on the
   Wi-Fi (Bonjour, _macdeck._tcp), pair once with a 4-digit code shown on
   both, and sign every message after that. JogDeck only asks for actions;
   the Helper runs only the fixed ones you allow in its menu. PROTOCOL.md
@@ -29,7 +29,7 @@
   ArduinoJson 7. Board: ESP32S3 Dev Module, 16MB flash, OPI PSRAM,
   partitions 16M Flash (3MB APP/9.9MB FATFS), USB CDC On Boot Disabled.
 */
-#define APP_VERSION "1.0.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.0.1"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -461,6 +461,9 @@ static void backLight(uint32_t now) {
 }
 
 // ── serial, for testing: s (status), forget, a (a fake alert), u d c h ───────
+static bool forceDraw = false;
+static uint32_t drawUs = 0, flushUs = 0;     // the last frame: drawing and sending it to the screen
+
 static void serialCommands() {
   static char line[64];
   static size_t len = 0;
@@ -471,6 +474,9 @@ static void serialCommands() {
     line[len] = 0;
     len = 0;
     if (!strcmp(line, "s")) {
+      Serial.printf("frame: draw %lu us (clear %lu, glow %lu, base %lu, blur %lu, top %lu), flush %lu us\n", (unsigned long)drawUs,
+                    (unsigned long)uiTimes[0], (unsigned long)uiTimes[1], (unsigned long)uiTimes[2], (unsigned long)uiTimes[3],
+                    (unsigned long)uiTimes[4], (unsigned long)flushUs);
       Serial.printf("MacDeck %s  wifi %s %s  paired %d (%s)  connected %d  heap %u  psram %u\n", APP_VERSION,
                     settings.online() ? "on" : "off", WiFi.localIP().toString().c_str(), linkPaired(), linkMacName(),
                     linkConnected(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
@@ -483,6 +489,7 @@ static void serialCommands() {
       onMessage(d);
     } else if (!strcmp(line, "u") || !strcmp(line, "d") || !strcmp(line, "c") || !strcmp(line, "h")) {
       wheel(line[0] == 'u' ? JOG_UP : line[0] == 'd' ? JOG_DOWN : line[0] == 'c' ? JOG_CENTER : JOG_HOLD);
+      forceDraw = true;
       Serial.println("ok");
     } else if (!strcmp(line, "shot")) {           // the screen as raw RGB565, little-endian
       Serial.printf("SHOT %d %d\n", UI_W, UI_H);
@@ -613,9 +620,14 @@ void loop() {
   // ── draw: when something changed, or about 30 frames a second while moving ──
   static uint32_t lastFrame = 0, lastStats = 0;
   static int lastScreen = -1;
-  bool moving = (v.done >= 0) || (v.roll < 1) || (alertCount && v.screen == UI_ALERT);
+  static bool wasMoving = false;
+  bool rolling = v.roll < 1 && (v.screen == UI_CPU || v.screen == UI_BATTERY);
+  bool moving = v.done >= 0 || rolling;
   uint32_t gap = moving ? 33 : 1000;
-  bool changed = e != JOG_NONE || v.screen != lastScreen || mac.at != lastStats;
+  // the frame after an animation ends is drawn too, so it never stops half-way
+  bool changed = e != JOG_NONE || v.screen != lastScreen || mac.at != lastStats || (wasMoving && !moving) || forceDraw;
+  wasMoving = moving;
+  forceDraw = false;
   if (!changed && now - lastFrame < gap) { delay(2); return; }
   lastFrame = now; lastScreen = v.screen; lastStats = mac.at;
   if (setupScreen) {
@@ -628,6 +640,9 @@ void loop() {
     if (settings.screenChanged() || changed) settings.drawScreen();
     return;
   }
+  uint32_t t0 = micros();
   uiDraw(fb, v);
+  uint32_t t1 = micros();
   JogDeck.display.flush();
+  drawUs = t1 - t0; flushUs = micros() - t1;
 }

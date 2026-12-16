@@ -34,8 +34,9 @@ MacDeck needs a small menu-bar app on the Mac, **JogDeck Helper**. It reads the 
 actions. It is signed and notarised by Apple: download it, open the disk image, drag it into
 Applications and open it. No Terminal, no Python.
 
-**Download: [lonelybinary.com/macdeck](https://lonelybinary.com/macdeck)** (the JogDeck shows the same
-address and a QR code the first time). macOS 13 or newer, Apple silicon or Intel.
+**Download: [JogDeckHelper.dmg](https://github.com/Lonely-Binary/ESP32-S3-JogDeck/releases/latest/download/JogDeckHelper.dmg)**
+from the [latest release](https://github.com/Lonely-Binary/ESP32-S3-JogDeck/releases/latest) (the JogDeck shows a QR code
+for the release page the first time). macOS 13 or newer, Apple silicon or Intel.
 
 The first time, the Helper's welcome window says what it needs and why:
 

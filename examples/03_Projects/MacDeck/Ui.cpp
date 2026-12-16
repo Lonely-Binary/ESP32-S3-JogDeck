@@ -16,9 +16,13 @@
 
 #ifdef ARDUINO
 #include <esp_heap_caps.h>
-static void *bigAlloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM); }
+// the glow layer is small: keep it in fast internal memory when there is room
+static void *fastAlloc(size_t n) {
+  void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  return p ? p : heap_caps_malloc(n, MALLOC_CAP_SPIRAM);
+}
 #else
-static void *bigAlloc(size_t n) { return malloc(n); }
+static void *fastAlloc(size_t n) { return malloc(n); }
 #endif
 
 // ── colours (as the design: RGB565) ──
@@ -44,14 +48,24 @@ static const float TOP = -1;     // drawn last, no glow (icons: their glow is in
 enum Pass { P_GLOW, P_BASE, P_TOP };
 static Pass pass;
 static uint16_t *fb;
-static uint8_t *glow;            // 4 planes of UI_W * UI_H: R, G, B (premultiplied), A
-static uint16_t *tmp;
-static int gx0, gy0, gx1, gy1;   // where the glow layer has something
+// The glow layer, at half the screen's resolution (a soft blur loses nothing by it, and it
+// is a quarter of the work): per cell the sums of the 2 x 2 pixels' R, G, B (premultiplied) and A
+#define GW (UI_W / 2)
+#define GH (UI_H / 2)
+static uint16_t *glow;
+static int gx0, gy0, gx1, gy1;   // the cells that have something
+
+#ifdef ARDUINO
+#include <Arduino.h>
+static uint32_t uiMicros() { return micros(); }
+#else
+static uint32_t uiMicros() { return 0; }
+#endif
+uint32_t uiTimes[5];
 
 bool uiBegin() {
-  if (!glow) glow = (uint8_t *)bigAlloc(UI_W * UI_H * 4);
-  if (!tmp) tmp = (uint16_t *)bigAlloc(UI_W * UI_H * 2);
-  return glow && tmp;
+  if (!glow) glow = (uint16_t *)fastAlloc(GW * GH * 4 * sizeof(uint16_t));
+  return glow != nullptr;
 }
 
 static inline bool mine(float k) {   // does this pass draw a thing with glow k?
@@ -66,15 +80,15 @@ static inline void blend(int x, int y, uint16_t c, int a, float k) {
   if (pass == P_GLOW) {
     int ga = (int)(a * k);
     if (ga <= 0) return;
-    int i = y * UI_W + x, n = UI_W * UI_H;
-    if (ga > glow[3 * n + i]) {          // overlapping shapes: keep the strongest
-      glow[3 * n + i] = ga;
-      glow[i] = ((c >> 11) << 3) * ga / 255;
-      glow[n + i] = (((c >> 5) & 63) << 2) * ga / 255;
-      glow[2 * n + i] = ((c & 31) << 3) * ga / 255;
-    }
-    if (x < gx0) gx0 = x; if (x > gx1) gx1 = x;
-    if (y < gy0) gy0 = y; if (y > gy1) gy1 = y;
+    int cx = x >> 1, cy = y >> 1;
+    uint16_t *g = glow + (cy * GW + cx) * 4;
+    if (g[3] + ga > 1020) ga = 1020 - g[3];       // overlapping shapes: no more than full
+    g[0] += ((c >> 11) << 3) * ga / 255;
+    g[1] += (((c >> 5) & 63) << 2) * ga / 255;
+    g[2] += ((c & 31) << 3) * ga / 255;
+    g[3] += ga;
+    if (cx < gx0) gx0 = cx; if (cx > gx1) gx1 = cx;
+    if (cy < gy0) gy0 = cy; if (cy > gy1) gy1 = cy;
     return;
   }
   uint16_t &p = fb[y * UI_W + x];
@@ -180,43 +194,59 @@ static int textR(int size, int right, int y, const char *s, uint16_t c, float k 
 }
 
 // ── the glow layer: blur it, then lay it on the frame buffer ──
-static const int KERNEL[5] = {64, 53, 29, 11, 3};   // a Gaussian, sigma 1.6 px, sums to 256
+// A Gaussian of sigma 0.8 cells (1.6 px), sums to 256
+static const int KERNEL[3] = {128, 59, 5};
 
 static void glowApply() {
   if (gx1 < gx0) return;
-  int n = UI_W * UI_H;
-  int x0 = gx0 - 4 < 0 ? 0 : gx0 - 4, x1 = gx1 + 4 >= UI_W ? UI_W - 1 : gx1 + 4;
-  int y0 = gy0 - 4 < 0 ? 0 : gy0 - 4, y1 = gy1 + 4 >= UI_H ? UI_H - 1 : gy1 + 4;
-  for (int pl = 0; pl < 4; pl++) {
-    uint8_t *P = glow + pl * n;
-    for (int y = y0; y <= y1; y++)                   // across, into tmp
-      for (int x = x0; x <= x1; x++) {
-        int s = P[y * UI_W + x] * KERNEL[0];
-        for (int d = 1; d < 5; d++) {
-          if (x - d >= 0) s += P[y * UI_W + x - d] * KERNEL[d];
-          if (x + d < UI_W) s += P[y * UI_W + x + d] * KERNEL[d];
-        }
-        tmp[y * UI_W + x] = s >> 8;
-      }
-    for (int y = y0; y <= y1; y++)                   // down, back into the plane
-      for (int x = x0; x <= x1; x++) {
-        int s = tmp[y * UI_W + x] * KERNEL[0];
-        for (int d = 1; d < 5; d++) {
-          if (y - d >= y0) s += tmp[(y - d) * UI_W + x] * KERNEL[d];
-          if (y + d <= y1) s += tmp[(y + d) * UI_W + x] * KERNEL[d];
-        }
-        P[y * UI_W + x] = s >> 8;
+  int x0 = gx0 - 2 < 0 ? 0 : gx0 - 2, x1 = gx1 + 2 >= GW ? GW - 1 : gx1 + 2;
+  int y0 = gy0 - 2 < 0 ? 0 : gy0 - 2, y1 = gy1 + 2 >= GH ? GH - 1 : gy1 + 2;
+  uint16_t line[(GW > GH ? GW : GH) * 4];
+  for (int y = y0; y <= y1; y++) {                  // across
+    uint16_t *row = glow + y * GW * 4;
+    memcpy(line, row, GW * 4 * sizeof(uint16_t));
+    for (int x = x0; x <= x1; x++)
+      for (int c = 0; c < 4; c++) {
+        int s = line[x * 4 + c] * KERNEL[0];
+        if (x > 0) s += line[(x - 1) * 4 + c] * KERNEL[1];
+        if (x < GW - 1) s += line[(x + 1) * 4 + c] * KERNEL[1];
+        if (x > 1) s += line[(x - 2) * 4 + c] * KERNEL[2];
+        if (x < GW - 2) s += line[(x + 2) * 4 + c] * KERNEL[2];
+        row[x * 4 + c] = s >> 8;
       }
   }
-  for (int y = y0; y <= y1; y++)
-    for (int x = x0; x <= x1; x++) {
-      int i = y * UI_W + x, a = glow[3 * n + i];
-      if (!a) continue;
-      uint16_t &p = fb[i];
-      int r = (p >> 11) << 3, g = ((p >> 5) & 63) << 2, b = (p & 31) << 3;
-      r = r * (255 - a) / 255 + glow[i]; g = g * (255 - a) / 255 + glow[n + i]; b = b * (255 - a) / 255 + glow[2 * n + i];
-      p = C565(r > 255 ? 255 : r, g > 255 ? 255 : g, b > 255 ? 255 : b);
+  for (int x = x0; x <= x1; x++) {                  // down
+    for (int y = 0; y < GH; y++) memcpy(line + y * 4, glow + (y * GW + x) * 4, 4 * sizeof(uint16_t));
+    for (int y = y0; y <= y1; y++)
+      for (int c = 0; c < 4; c++) {
+        int s = line[y * 4 + c] * KERNEL[0];
+        if (y > 0) s += line[(y - 1) * 4 + c] * KERNEL[1];
+        if (y < GH - 1) s += line[(y + 1) * 4 + c] * KERNEL[1];
+        if (y > 1) s += line[(y - 2) * 4 + c] * KERNEL[2];
+        if (y < GH - 2) s += line[(y + 2) * 4 + c] * KERNEL[2];
+        glow[(y * GW + x) * 4 + c] = s >> 8;
+      }
+  }
+  // back to full size: each pixel mixes its cell (3/4) and the nearest neighbour (1/4) each way
+  for (int y = y0 * 2; y <= y1 * 2 + 1; y++) {
+    int cy = y >> 1, ny = (y & 1) ? (cy + 1 < GH ? cy + 1 : cy) : (cy > 0 ? cy - 1 : 0);
+    for (int x = x0 * 2; x <= x1 * 2 + 1; x++) {
+      int cx = x >> 1, nx = (x & 1) ? (cx + 1 < GW ? cx + 1 : cx) : (cx > 0 ? cx - 1 : 0);
+      const uint16_t *a = glow + (cy * GW + cx) * 4, *b = glow + (cy * GW + nx) * 4;
+      const uint16_t *c = glow + (ny * GW + cx) * 4, *d = glow + (ny * GW + nx) * 4;
+      int al = (9 * a[3] + 3 * b[3] + 3 * c[3] + d[3]) >> 6;      // /16 for the mix, /4 for the 2 x 2 sum
+      if (al <= 0) continue;
+      if (al > 255) al = 255;
+      int gr = (9 * a[0] + 3 * b[0] + 3 * c[0] + d[0]) >> 6;
+      int gg = (9 * a[1] + 3 * b[1] + 3 * c[1] + d[1]) >> 6;
+      int gb = (9 * a[2] + 3 * b[2] + 3 * c[2] + d[2]) >> 6;
+      uint16_t &p = fb[y * UI_W + x];
+      int r = (p >> 11) << 3, g = ((p >> 5) & 63) << 2, bl = (p & 31) << 3;
+      int keep = 256 - al;                                       // (x * keep) >> 8 instead of / 255
+      r = ((r * keep) >> 8) + gr; g = ((g * keep) >> 8) + gg; bl = ((bl * keep) >> 8) + gb;
+      p = C565(r > 255 ? 255 : r, g > 255 ? 255 : g, bl > 255 ? 255 : bl);
     }
+  }
 }
 
 // ── pieces shared by the pages ──
@@ -537,8 +567,8 @@ static void firstPage(const UiView &v) {
   }
   text(12, 84, 6, "HELLO", DIM);
   text(16, 84, 25, "GET THE HELPER", TEAL, K_TEXT);
-  text(12, 84, 44, "ON YOUR MAC:", DIM);
-  text(12, 84, 60, "LONELYBINARY.COM/MACDECK", TEAL, K_TEXT);
+  text(12, 84, 44, "SCAN, OR ON GITHUB:", DIM);
+  text(12, 84, 60, "ESP32-S3-JOGDECK", TEAL, K_TEXT);
 }
 
 static void pairPage(const UiView &v) {
@@ -641,10 +671,18 @@ void uiDraw(uint16_t *out, const UiView &v) {
     pass = P_TOP; screen(v);
     return;
   }
-  memset(glow, 0, UI_W * UI_H * 4);
+  uint32_t t[6];
+  t[0] = uiMicros();
+  memset(glow, 0, GW * GH * 4 * sizeof(uint16_t));
   gx0 = gy0 = 9999; gx1 = gy1 = -1;
+  t[1] = uiMicros();
   pass = P_GLOW; screen(v);
+  t[2] = uiMicros();
   pass = P_BASE; screen(v);
+  t[3] = uiMicros();
   glowApply();
+  t[4] = uiMicros();
   pass = P_TOP; screen(v);
+  t[5] = uiMicros();
+  for (int i = 0; i < 5; i++) uiTimes[i] = t[i + 1] - t[i];
 }
