@@ -1,8 +1,9 @@
 # JogDeck case
 
-One front shell, eight backs. Print the front once, then swap the back to stand JogDeck on the desk,
-lean it on a wedge, or hang it on top of a laptop or monitor screen. Every back comes in two depths:
-**standard**, and **large** with room for a battery.
+One front shell, nine backs. Print the front once, then swap the back to stand JogDeck on the desk,
+lean it on a wedge, hang it on top of a laptop or monitor screen, or turn it into a little radio with a
+speaker and a battery inside. The desk, wedge and screen backs come in two depths: **standard**, and
+**large** with room for a battery.
 
 No screws and no supports. The halves snap together and come apart with a card in the pry notch.
 
@@ -22,6 +23,18 @@ No screws and no supports. The halves snap together and come apart with a card i
 
 **The front shell is the same in all eight files.** If you already have one, print only plate 2 (the back).
 No battery? Print a standard back. The large backs are 10 mm deeper to make room for one.
+
+### Radio
+
+<p align="center"><img src="images/jogdeck-case-radio.jpg" alt="JogDeck radio: the front shell on a teal body with a black speaker grille, and the grille pulled out to show the speaker and battery" width="100%"></p>
+
+A body with a speaker and battery box underneath, and a grille panel that snaps into it. The front shell is the
+same one. Print [`jogdeck-case-radio.3mf`](print/jogdeck-case-radio.3mf): plate 1 (black) is the front shell and
+the grille panel, plate 2 (teal) is the body. It stands 73 × 60 × 24 mm on the desk.
+
+- Speaker: 30 × 20 mm, up to 6 mm thick, sits in the frame on the back of the grille panel.
+- Battery: behind the speaker, up to about 64 × 20 × 13.9 mm (an 801350 fits easily).
+- Lanyard: a straight 3 mm hole at the bottom corner of the wheel end, from the back to the end face.
 
 ## Print it
 
@@ -43,11 +56,13 @@ stand in the desk-stand files) and plate 2 is teal (the back). Slice and print e
 | Wedge back, standard / large | 42 min / 51 min | 19 g / 27 g |
 | Laptop back, standard / large | 48 min / 55 min | 17 g / 24 g |
 | Monitor back, standard / large | 49 min / 55 min | 18 g / 26 g |
+| Radio: front shell + grille panel / body | about 40 min / 40 min | 11 g / 23 g |
 
 Times are from Bambu Studio's estimate for the P1S.
 
 - Do **not** use auto-orient. The front prints screen side down, the stand back prints back side down,
-  and the wedge, laptop and monitor backs print standing on the wheel end.
+  and the wedge, laptop and monitor backs print standing on the wheel end. The radio body prints back side
+  down and its grille panel face down.
 - Two colours, no AMS needed: one colour per plate (shown: black front, teal back).
 
 ## Put it together
@@ -84,6 +99,19 @@ behind the ESP32-S3:
 **Speaker:** slots at both ends line up with the gap between the two boards. A 30 × 20 mm speaker fits
 there.
 
+**Radio:**
+
+1. With the front shell off, find the hole at the USB end, in the corner of the box next to the back. Pass the
+   speaker's and the battery's MX1.25 plugs up through it, one at a time, and plug them in between the
+   boards.
+2. Put the front shell back on. It covers the hole; the wires run along the channel in the front shell's
+   corner and down through the hole.
+3. Press the speaker into the frame on the back of the grille panel (foam on its back helps the battery hold
+   it), put the battery in behind it, and push the panel in until both tongues click into the windows in
+   the end walls.
+4. To take the panel out, push both tongues in through those windows with a toothpick and pull.
+   The front shell's bottom pry notch is covered by the box, so use the one on the top edge.
+
 ## Change it with AI
 
 Want a deeper back for your battery, a hook for another screen, or tighter snaps? Paste this into ChatGPT, Gemini
@@ -114,9 +142,10 @@ they write new files into `stl/` and `step/`:
 cd case/source
 freecadcmd build_case_family.py   # front, the stand and wedge backs, the stands
 freecadcmd build_screen_hook.py   # the laptop and monitor backs
+freecadcmd build_radio.py         # the radio body and grille panel
 ```
 
-`build_case.py` holds the shared base shapes. Both scripts above use it.
+`build_case.py` holds the shared base shapes. The other scripts use it.
 
 | If | Change | Now |
 |---|---|---|
@@ -127,3 +156,5 @@ freecadcmd build_screen_hook.py   # the laptop and monitor backs
 | The board rattles or does not go in | `GAP` in `build_case.py` | 0.35, ±0.1 |
 | The wheel rubs | `GAP_WHEEL` in `build_case.py` | 0.60, +0.2 |
 | You want another stand angle | `TILT` in `build_case.py` | 25 |
+| The radio grille is too tight or falls out | `BUMP` in `build_radio.py` | 0.5, −/+0.1 per step |
+| Your speaker is another size | `SPK` in `build_radio.py` | 30 × 20 × 6 mm |
