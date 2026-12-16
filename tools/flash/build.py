@@ -154,6 +154,9 @@ def main():
     img = os.path.join(out, 'images')
     os.makedirs(img, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'docs/images'), img, dirs_exist_ok=True)
+    # what the computer apps check for updates (JogDeck Helper: helper/latest.json)
+    if os.path.isdir(os.path.join(ROOT, 'docs/helper')):
+        shutil.copytree(os.path.join(ROOT, 'docs/helper'), os.path.join(out, 'helper'), dirs_exist_ok=True)
     groups, failed = [], []
     for g in CFG['groups']:
         items = []

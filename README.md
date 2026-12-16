@@ -101,7 +101,7 @@ Every one is a finished program with its full source. Install it from Chrome or 
 </tr>
 <tr>
 <td><a href="examples/03_Projects/NetScope"><img src="docs/images/project-netscope.png" alt="NetScope: WHO'S ON, 14 devices on the Wi-Fi, 2 new, a radar with a dot for each" width="100%"></a><br><b><a href="examples/03_Projects/NetScope">NetScope</a></b>: a pocket network toolbox: Wi-Fi around you, who is on your network, health and drops, Bluetooth and tracker checks.</td>
-<td></td>
+<td><a href="examples/03_Projects/MacDeck"><img src="docs/images/project-macdeck.png" alt="MacDeck: CPU 37 %, memory 68 %, 312 GB free, 12 MB/s down, battery 84 %, with a minute of history under each" width="100%"></a><br><b><a href="examples/03_Projects/MacDeck">MacDeck</a></b>: your Mac at a glance, CPU, memory, disk, network and battery, and a lever for it: mute, keep awake, lock and more. With the JogDeck Helper Mac app.</td>
 </tr>
 <tr>
 <td><a href="examples/03_Projects/Cosmos"><img src="docs/images/project-cosmos.png" alt="Cosmos: half of the Sun on the left edge, Jupiter coming round its orbit towards the eye, and the time 14:19:48.36 with the date" width="100%"></a><br><b><a href="examples/03_Projects/Cosmos">Cosmos</a></b>: a solar-system clock in 3D, the stars above you, planet cards and a quiz, eclipses and meteor showers. All offline.</td>
