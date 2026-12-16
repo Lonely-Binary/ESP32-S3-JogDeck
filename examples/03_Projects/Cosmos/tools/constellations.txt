@@ -1,0 +1,93 @@
+# The 88 constellations: IAU abbreviation | name | what it means | a short note | stick figure
+# The stick figures are drawn for Cosmos (Lonely Binary) as lines between stars of the
+# Yale Bright Star Catalogue: each "a-b-c" is a chain, ";" starts a new one. A star is its
+# Bayer letter (Alp, Bet, ... with 1/2 for pairs) or Flamsteed number in this constellation;
+# "Alp@And" is a star of another one. Constellations without a figure only get their name.
+And | Andromeda | THE PRINCESS | HOME OF THE ANDROMEDA GALAXY | Alp-Del-Bet-Gam1 ; Bet-Mu-Nu
+Ant | Antlia | THE AIR PUMP | NAMED IN THE 1750S | Eps-Alp-Iot
+Aps | Apus | THE BIRD OF PARADISE | NEAR THE SOUTH POLE | Alp-Gam-Bet
+Aqr | Aquarius | THE WATER BEARER | ONE OF THE ZODIAC | Eps-Bet-Alp-Gam-Zet-Eta ; Alp-The-Lam-Del
+Aql | Aquila | THE EAGLE | ALTAIR IS ITS BRIGHT EYE | Gam-Alp-Bet ; Alp-Del-Lam ; Del-Zet ; Del-Eta-The
+Ara | Ara | THE ALTAR | UPSIDE DOWN IN THE SOUTH | Alp-Bet-Gam ; Alp-Eps1-Zet ; Bet-Zet
+Ari | Aries | THE RAM | ONE OF THE ZODIAC | 41-Alp-Bet-Gam
+Aur | Auriga | THE CHARIOTEER | CAPELLA IS ITS GOAT STAR | Alp-Bet-The-Bet@Tau-Iot-Alp ; Alp-Eps-Eta
+Boo | Bootes | THE HERDSMAN | FOLLOW THE BIG DIPPER'S ARC TO ARCTURUS | Alp-Eps-Del-Bet-Gam-Rho-Alp ; Alp-Eta
+Cae | Caelum | THE CHISEL | ONE OF THE FAINTEST |
+Cam | Camelopardalis | THE GIRAFFE | BIG BUT FAINT |
+Cnc | Cancer | THE CRAB | HOLDS THE BEEHIVE CLUSTER | Alp-Del-Gam-Iot ; Del-Bet
+CVn | Canes Venatici | THE HUNTING DOGS | NEXT TO THE BIG DIPPER | Alp2-Bet
+CMa | Canis Major | THE GREAT DOG | SIRIUS IS ITS NOSE | Bet-Alp-Del-Eps ; Del-Eta ; Alp-Iot-Gam
+CMi | Canis Minor | THE LITTLE DOG | ONLY TWO BRIGHT STARS | Alp-Bet
+Cap | Capricornus | THE SEA GOAT | ONE OF THE ZODIAC | Alp2-Bet-Psi-Ome-Zet-Del-Gam-The-Alp2
+Car | Carina | THE KEEL | A SHIP'S KEEL, WITH CANOPUS | Alp-Eps ; Eps-Iot-The-Bet
+Cas | Cassiopeia | THE QUEEN | A BIG W IN THE NORTH | Eps-Del-Gam-Alp-Bet
+Cen | Centaurus | THE CENTAUR | HOLDS THE NEAREST STARS | Alp1-Bet-Eps-Gam-Del ; Eps-Zet-Eta ; Zet-Iot?
+Cep | Cepheus | THE KING | SHAPED LIKE A HOUSE | Alp-Bet-Gam-Iot-Zet-Alp
+Cet | Cetus | THE SEA MONSTER | HOME OF MIRA, A STAR THAT COMES AND GOES | Gam-Alp ; Gam-Del-Omi-Zet-Tau-Bet ; Zet-The-Eta-Bet
+Cha | Chamaeleon | THE CHAMELEON | NEAR THE SOUTH POLE | Alp-Gam-Bet
+Cir | Circinus | THE COMPASS | A DRAWING TOOL | Alp-Bet ; Alp-Gam
+Col | Columba | THE DOVE | FLYING SOUTH OF ORION | Eps-Alp-Bet-Gam-Del ; Bet-Eta
+Com | Coma Berenices | BERENICE'S HAIR | A QUEEN'S HAIR | Alp?-Bet-Gam
+CrA | Corona Australis | THE SOUTHERN CROWN | A LITTLE ARC OF STARS | Gam-Alp-Bet-Del-Zet
+CrB | Corona Borealis | THE NORTHERN CROWN | A SEMICIRCLE OF STARS | The-Bet-Alp-Gam-Del-Eps-Iot
+Crv | Corvus | THE CROW | A SMALL BRIGHT SAIL | Eps-Gam-Del-Bet-Eps ; Eps-Alp
+Crt | Crater | THE CUP | NEXT TO THE CROW | Alp-Bet-Gam-Del-Alp ; Gam-Zet ; Del-Eps
+Cru | Crux | THE SOUTHERN CROSS | SMALLEST OF ALL 88 | Alp1-Gam ; Bet-Del
+Cyg | Cygnus | THE SWAN | FLIES ALONG THE MILKY WAY | Alp-Gam-Eta-Bet1 ; Del-Gam-Eps-Zet
+Del | Delphinus | THE DOLPHIN | SMALL AND LEAPING | Alp-Bet-Del-Gam2-Alp ; Bet-Eps
+Dor | Dorado | THE GOLDFISH | HOLDS THE LARGE MAGELLANIC CLOUD | Gam-Alp-Bet-Del
+Dra | Draco | THE DRAGON | WINDS AROUND THE LITTLE DIPPER | Gam-Bet-Nu1-Xi-Gam ; Xi-Del-Zet-Eta-The-Iot-Alp-Kap-Lam
+Equ | Equuleus | THE LITTLE HORSE | SECOND SMALLEST | Alp-Del-Gam
+Eri | Eridanus | THE RIVER | A LONG RIVER TO ACHERNAR | Bet-Mu-Nu-Omi1-Gam-Pi-Del-Eps-Eta ; Gam-Ups4-The-Alp
+For | Fornax | THE FURNACE | A CHEMIST'S STOVE | Alp-Bet
+Gem | Gemini | THE TWINS | CASTOR AND POLLUX | Alp-Tau-Eps-Mu ; Bet-Del-Zet-Gam ; Tau-Iot-Ups-Bet
+Gru | Grus | THE CRANE | A LONG-NECKED BIRD | Gam-Lam-Alp-Bet-Eps ; Lam-Del1-Bet
+Her | Hercules | THE HERO | THE KEYSTONE HIDES A GREAT CLUSTER | Eps-Zet-Eta-Pi-Eps ; Zet-Bet ; Eps-Del-Alp ; Pi-The ; Eta-Sig-Tau
+Hor | Horologium | THE CLOCK | A PENDULUM CLOCK | Alp-Del?
+Hya | Hydra | THE WATER SNAKE | THE LARGEST OF ALL 88 | Del-Eps-Zet-The-Iot-Alp-Ups1-Lam-Mu-Nu-Xi-Gam-Pi
+Hyi | Hydrus | THE LITTLE WATER SNAKE | NEAR THE SOUTH POLE | Alp-Bet-Gam-Alp
+Ind | Indus | THE INDIAN | FAINT, IN THE SOUTH | Alp-The-Bet
+Lac | Lacerta | THE LIZARD | A LITTLE ZIGZAG |
+Leo | Leo | THE LION | REGULUS IS ITS HEART | Eps-Mu-Zet-Gam1-Eta-Alp-The-Bet-Del-Gam1
+LMi | Leo Minor | THE LITTLE LION | ABOVE LEO |
+Lep | Lepus | THE HARE | HIDING AT ORION'S FEET | Mu-Alp-Bet-Eps ; Alp-Zet-Eta ; Bet-Gam-Del
+Lib | Libra | THE SCALES | ONCE THE SCORPION'S CLAWS | Alp2-Bet-Gam-Sig-Alp2
+Lup | Lupus | THE WOLF | NEXT TO THE CENTAUR | Alp-Bet-Del-Gam-Eta ; Alp-Zet?
+Lyn | Lynx | THE LYNX | YOU NEED A LYNX'S EYES TO SEE IT |
+Lyr | Lyra | THE LYRE | VEGA AND A SMALL HARP | Alp-Zet1-Bet-Gam-Del2-Zet1
+Men | Mensa | THE TABLE | NAMED AFTER TABLE MOUNTAIN |
+Mic | Microscopium | THE MICROSCOPE | FAINT, IN THE SOUTH |
+Mon | Monoceros | THE UNICORN | INSIDE THE WINTER TRIANGLE | Alp-Zet-Del-Bet ; Del-Gam
+Mus | Musca | THE FLY | BELOW THE SOUTHERN CROSS | Alp-Bet ; Alp-Gam ; Alp-Del? ; Alp-Eps-Lam
+Nor | Norma | THE CARPENTER'S SQUARE | A DRAWING TOOL |
+Oct | Octans | THE OCTANT | HOLDS THE SOUTH POLE OF THE SKY | Nu-Bet-Del-Nu
+Oph | Ophiuchus | THE SERPENT BEARER | THE 13TH SIGN THE ZODIAC FORGOT | Alp-Kap-Del-Eps-Zet-Eta-Bet-Alp
+Ori | Orion | THE HUNTER | THE BELT POINTS TO SIRIUS | Alp-Lam-Gam ; Alp-Zet ; Gam-Del ; Del-Eps-Zet ; Zet-Kap ; Del-Bet
+Pav | Pavo | THE PEACOCK | A BIRD OF THE SOUTH | Alp-Bet-Del ; Bet-Gam ; Del-Eta?
+Peg | Pegasus | THE WINGED HORSE | THE GREAT SQUARE OF AUTUMN | Alp-Bet-Alp@And-Gam-Alp ; Alp-Zet-The-Eps ; Bet-Eta ; Bet-Mu-Lam
+Per | Perseus | THE HERO | HOME OF ALGOL, THE DEMON STAR | Eta-Gam-Alp-Del-Eps-Xi-Zet ; Alp-Bet-Rho
+Phe | Phoenix | THE PHOENIX | A BIRD REBORN FROM FIRE | Eps-Alp-Kap-Bet-Gam ; Alp-Bet?
+Pic | Pictor | THE PAINTER'S EASEL | NEAR CANOPUS | Alp-Gam-Bet
+Psc | Pisces | THE FISHES | ONE OF THE ZODIAC | Gam-The-Iot-Lam-Kap-Gam ; Iot-Ome-Del-Eps-Alp-Omi-Eta
+PsA | Piscis Austrinus | THE SOUTHERN FISH | FOMALHAUT IS ITS MOUTH | Alp-Del-Gam-Bet-Iot ; Alp-Eps
+Pup | Puppis | THE STERN | THE BACK OF A GREAT SHIP | Xi-Rho-Zet-Pi-Nu ; Pi-Tau
+Pyx | Pyxis | THE COMPASS | A SHIP'S COMPASS | Bet-Alp-Gam
+Ret | Reticulum | THE NET | A SMALL DIAMOND | Alp-Bet-Del-Eps-Alp
+Sge | Sagitta | THE ARROW | THIRD SMALLEST | Gam-Del-Alp ; Del-Bet
+Sgr | Sagittarius | THE ARCHER | LOOKS LIKE A TEAPOT; THE GALAXY'S CENTRE IS HERE | Gam2-Del-Eps-Gam2 ; Del-Lam-Phi-Del ; Phi-Sig-Tau-Zet-Phi ; Zet-Eps
+Sco | Scorpius | THE SCORPION | ANTARES IS ITS RED HEART | Bet1-Del-Pi ; Del-Sig-Alp-Tau-Eps-Mu1-Zet2-Eta-The-Iot1-Kap-Lam-Ups
+Scl | Sculptor | THE SCULPTOR | FAINT, BUT FULL OF GALAXIES |
+Sct | Scutum | THE SHIELD | A BRIGHT PATCH OF MILKY WAY |
+Ser | Serpens | THE SERPENT | THE ONLY ONE IN TWO PIECES | Kap-Gam-Bet-Del-Alp-Eps-Mu ; Nu-Xi-Eta-The1
+Sex | Sextans | THE SEXTANT | FAINT, NEAR REGULUS |
+Tau | Taurus | THE BULL | HOLDS THE PLEIADES | Zet-Alp-The2-Gam-Del1-Eps-Bet ; Gam-Lam
+Tel | Telescopium | THE TELESCOPE | FAINT, IN THE SOUTH |
+Tri | Triangulum | THE TRIANGLE | A SMALL THIN TRIANGLE | Alp-Bet-Gam-Alp
+TrA | Triangulum Australe | THE SOUTHERN TRIANGLE | THREE BRIGHT STARS | Alp-Bet-Gam-Alp
+Tuc | Tucana | THE TOUCAN | HOLDS THE SMALL MAGELLANIC CLOUD | Alp-Gam-Bet
+UMa | Ursa Major | THE GREAT BEAR | THE BIG DIPPER IS ITS BACK | Eta-Zet-Eps-Del-Alp-Bet-Gam-Del
+UMi | Ursa Minor | THE LITTLE BEAR | POLARIS IS ITS TAIL | Alp-Del-Eps-Zet-Bet-Gam-Eta-Zet
+Vel | Vela | THE SAILS | THE SAILS OF A GREAT SHIP | Gam2-Del-Kap-Phi-Mu-Lam-Gam2
+Vir | Virgo | THE MAIDEN | SPICA IS AN EAR OF WHEAT | Bet-Eta-Gam-Zet-Alp ; Gam-Del-Eps
+Vol | Volans | THE FLYING FISH | FAINT, NEAR CARINA | Alp-Bet-Eps-Gam?
+Vul | Vulpecula | THE FOX | HOLDS THE DUMBBELL NEBULA |
