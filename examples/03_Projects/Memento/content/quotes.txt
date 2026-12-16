@@ -1,0 +1,112 @@
+# Quotations for TODAY'S WORDS: public domain only, every one checked against the
+# original text (see CONTENT.md for the rules).
+#
+#   text | Author | where it is from (work and place; translator and year, or "our translation")
+#
+# Optional @tags in front, as in lines.txt. A quote may fill two pages of the small
+# layout at most (make_content.py says so when it is longer).
+# Seneca: our own translations from the Latin, because the popular English (Gummere,
+# Basore) is still under copyright outside the United States.
+
+# Seneca (Latin text: Moral Letters, The Latin Library / Wikisource)
+Hurry to live, and count each single day as a single life. | Seneca | Moral Letters 101.10, "singulos dies singulas vitas puta"; our translation
+While we put things off, life runs past. | Seneca | Moral Letters 1.3, "Dum differtur vita transcurrit"; our translation
+Everything else belongs to others. Only time is ours. | Seneca | Moral Letters 1.3, "Omnia aliena sunt, tempus tantum nostrum est"; our translation
+Hold every hour in your arms. | Seneca | Moral Letters 1.2, "omnes horas complectere"; our translation
+As long as you live, keep learning how to live. | Seneca | Moral Letters 76.3, "quamdiu vivas"; our translation
+More things frighten us than hurt us. We suffer more in our minds than in fact. | Seneca | Moral Letters 13.4, "saepius opinione quam re laboramus"; our translation
+It is not that we have little time, but that we lose much of it. | Seneca | On the Shortness of Life 1.3, "Non exiguum temporis habemus, sed multum perdidimus"; our translation
+Let us put nothing off. Let us settle accounts with life every day. | Seneca | Moral Letters 101.7, "Nihil differamus"; our translation
+If you want to be loved, love. | Seneca | Moral Letters 9.6, "Si vis amari, ama" (quoting Hecato); our translation
+Take hold of today, and you will hang less on tomorrow. | Seneca | Moral Letters 1.2, "minus ex crastino pendeas"; our translation
+Wherever there is a human being, there is room for a kindness. | Seneca | On the Happy Life 24.3, "Ubicumque homo est, ibi beneficii locus est"; our translation
+
+# Marcus Aurelius, Meditations, tr. George Long 1862 (Project Gutenberg 15877)
+Very little indeed is necessary for living a happy life. | Marcus Aurelius | Meditations VII.67, tr. George Long 1862
+No longer talk at all about the kind of man that a good man ought to be, but be such. | Marcus Aurelius | Meditations X.16, tr. George Long 1862
+Loss is nothing else than change. | Marcus Aurelius | Meditations IX.35, tr. George Long 1862
+If it is not right, do not do it: if it is not true, do not say it. | Marcus Aurelius | Meditations XII.17, tr. George Long 1862
+Such as are thy habitual thoughts, such also will be the character of thy mind. | Marcus Aurelius | Meditations V.16, tr. George Long 1862 (first half of the sentence)
+@morning In the morning when thou risest unwillingly, let this thought be present: I am rising to the work of a human being. | Marcus Aurelius | Meditations V.1, tr. George Long 1862
+When thou wishest to delight thyself, think of the virtues of those who live with thee. | Marcus Aurelius | Meditations VI.48, tr. George Long 1862 (first sentence)
+The men among whom thou hast received thy portion, love them, but do it truly. | Marcus Aurelius | Meditations VI.39, tr. George Long 1862 (second half)
+Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig. | Marcus Aurelius | Meditations VII.59, tr. George Long 1862
+
+# Epictetus
+Men are disturbed not by the things which happen, but by the opinions about the things. | Epictetus | Enchiridion 5, tr. George Long 1877
+First, say to yourself what you would be; and then do what you have to do. | Epictetus | Discourses III.23, tr. Thomas W. Higginson 1865
+To make the best of what is in our power, and take the rest as it occurs. | Epictetus | Discourses I.1, tr. Thomas W. Higginson 1865
+
+# Confucius and Mencius, tr. James Legge (Project Gutenberg 3330; Wikisource)
+@visits While his parents are alive, the son may not go abroad to a distance. | Confucius | Analects IV.19, tr. James Legge 1861 (first sentence)
+The years of parents may by no means not be kept in the memory, as an occasion at once for joy and for fear. | Confucius | Analects IV.21, tr. James Legge 1861
+Is it not delightful to have friends coming from distant quarters? | Confucius | Analects I.1, tr. James Legge 1861
+To see what is right and not to do it is want of courage. | Confucius | Analects II.24, tr. James Legge 1861
+When you have faults, do not fear to abandon them. | Confucius | Analects I.8, tr. James Legge 1861
+What you do not want done to yourself, do not do to others. | Confucius | Analects XV.23, tr. James Legge 1861
+Virtue is not left to stand alone. He who practises it will have neighbours. | Confucius | Analects IV.25, tr. James Legge 1861
+With coarse rice to eat, with water to drink, and my bended arm for a pillow, I have still joy in the midst of these things. | Confucius | Analects VII.15, tr. James Legge 1861
+The great man is he who does not lose his child's-heart. | Mencius | Mencius IV.2.12, tr. James Legge 1861
+
+# Laozi, Tao Te Ching, tr. James Legge 1891 (Project Gutenberg 216)
+The journey of a thousand li commenced with a single step. | Laozi | Tao Te Ching 64, tr. James Legge 1891 (end of a sentence)
+He who knows other men is discerning; he who knows himself is intelligent. | Laozi | Tao Te Ching 33, tr. James Legge 1891
+He who is satisfied with his lot is rich. | Laozi | Tao Te Ching 33, tr. James Legge 1891
+
+# Thoreau, Walden 1854 (Project Gutenberg 205)
+Our life is frittered away by detail. | Thoreau | Walden, ch. 2
+As if you could kill time without injuring eternity. | Thoreau | Walden, ch. 1
+The cost of a thing is the amount of what I will call life which is required to be exchanged for it. | Thoreau | Walden, ch. 1 (part of a sentence)
+Love your life, poor as it is. | Thoreau | Walden, Conclusion
+A man is rich in proportion to the number of things which he can afford to let alone. | Thoreau | Walden, ch. 2 (part of a sentence)
+Time is but the stream I go a-fishing in. | Thoreau | Walden, ch. 2
+If one advances confidently in the direction of his dreams, he will meet with a success unexpected in common hours. | Thoreau | Walden, Conclusion (shortened)
+
+# Emerson
+Write it on your heart that every day is the best day in the year. | Emerson | Society and Solitude 1870, Works and Days
+The only way to have a friend is to be one. | Emerson | Essays: First Series 1841, Friendship
+Adopt the pace of Nature. Her secret is patience. | Emerson | Lectures and Biographical Sketches 1883, Education
+Nothing great was ever achieved without enthusiasm. | Emerson | Essays: First Series 1841, Circles
+A friend may well be reckoned the masterpiece of nature. | Emerson | Essays: First Series 1841, Friendship
+
+# Tagore, in his own English
+If you shed tears when you miss the sun, you also miss the stars. | Tagore | Stray Birds 1916, no. 6
+The butterfly counts not months but moments, and has time enough. | Tagore | Fireflies 1928
+Clouds come floating into my life, no longer to shed rain or usher storm, but to give colour to my sunset sky. | Tagore | Stray Birds 1916, no. 292 (shortened)
+@afterlow Faith is the bird that feels the light and sings when the dawn is still dark. | Tagore | Fireflies 1928
+Rest belongs to the work as the eyelids to the eyes. | Tagore | Stray Birds 1916, no. 24
+I have thanked the trees that have made my life fruitful, but have failed to remember the grass that has ever kept it green. | Tagore | Fireflies 1928
+That I exist is a perpetual surprise which is life. | Tagore | Stray Birds 1916, no. 22
+
+# Franklin, Poor Richard's Almanack and The Way to Wealth
+Lost time is never found again. | Benjamin Franklin | Poor Richard 1748
+Dost thou love life? Then do not squander time, for that's the stuff life is made of. | Benjamin Franklin | Poor Richard 1746
+Well done is better than well said. | Benjamin Franklin | Poor Richard 1737
+Wish not so much to live long as to live well. | Benjamin Franklin | Poor Richard 1738
+Wink at small faults; remember thou hast great ones. | Benjamin Franklin | Poor Richard's Almanack
+
+# Shakespeare
+Love all, trust a few, do wrong to none. | Shakespeare | All's Well That Ends Well I.i
+Our doubts are traitors, and make us lose the good we oft might win by fearing to attempt. | Shakespeare | Measure for Measure I.iv
+How far that little candle throws his beams! So shines a good deed in a naughty world. | Shakespeare | The Merchant of Venice V.i
+There is nothing either good or bad but thinking makes it so. | Shakespeare | Hamlet II.ii
+I count myself in nothing else so happy as in a soul remembering my good friends. | Shakespeare | Richard II II.iii
+My crown is called content. | Shakespeare | Henry VI Part 3, III.i
+@afterlow What's gone and what's past help should be past grief. | Shakespeare | The Winter's Tale III.ii
+
+# Others
+The utility of living consists not in the length of days, but in the use of time. | Montaigne | Essays I.19, tr. Charles Cotton, rev. W. C. Hazlitt 1877
+When I dance, I dance; when I sleep, I sleep. | Montaigne | Essays III.13, tr. Charles Cotton, rev. W. C. Hazlitt 1877
+A kindness is never wasted. | Aesop | The Lion and the Mouse, The Aesop for Children 1919
+Work is love made visible. | Kahlil Gibran | The Prophet 1923, On Work
+The earth delights to feel your bare feet and the winds long to play with your hair. | Kahlil Gibran | The Prophet 1923, On Clothes (shortened)
+In the dew of little things the heart finds its morning and is refreshed. | Kahlil Gibran | The Prophet 1923, On Friendship
+@afterlow Into each life some rain must fall, some days must be dark and dreary. | Longfellow | The Rainy Day 1842
+@afterlow Behind the clouds is the sun still shining. | Longfellow | The Rainy Day 1842
+Reflect upon your present blessings, of which every man has many; not on your past misfortunes, of which all men have some. | Charles Dickens | Sketches by Boz 1836, A Christmas Dinner
+No one is useless in this world who lightens the burden of it for any one else. | Charles Dickens | Our Mutual Friend 1865, book 3 ch. 9
+Courage is resistance to fear, mastery of fear, not absence of fear. | Mark Twain | Pudd'nhead Wilson 1894, ch. 12
+Seize the present; trust to-morrow e'en as little as you may. | Horace | Odes I.11, tr. John Conington 1863
+Why should rain to-day bring rain to-morrow? | Horace | Odes II.10, tr. John Conington 1863
+Friendship enhances prosperity, and relieves adversity of its burden by halving and sharing it. | Cicero | On Friendship 6, tr. Evelyn S. Shuckburgh 1900
+Always bear in mind that your own resolution to succeed is more important than any other one thing. | Abraham Lincoln | Letter to Isham Reavis, 5 November 1855
