@@ -10,3 +10,5 @@ build/
 # flash page build output (tools/flash/build.py)
 _site/
 _site-build/
+__pycache__/
+*.pyc

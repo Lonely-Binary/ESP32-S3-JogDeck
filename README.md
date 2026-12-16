@@ -89,7 +89,15 @@ Every one is a finished program with its full source. Install it from Chrome or 
 </tr>
 <tr>
 <td><a href="examples/03_Projects/RateDesk"><img src="docs/images/project-ratedesk.png" alt="RateDesk: AUD to CNY with today's change and the 5-year range" width="100%"></a><br><b><a href="examples/03_Projects/RateDesk">RateDesk</a></b>: your exchange rate, and where it sits in 1 to 10 years.</td>
-<td></td>
+<td><a href="examples/03_Projects/AgentLight"><img src="docs/images/project-agentlight.png" alt="AgentLight: NEEDS YOU in an orange lightbox, the command it wants to run under it" width="100%"></a><br><b><a href="examples/03_Projects/AgentLight">AgentLight</a></b>: a status light for Claude Code and Codex: it tells you when the agent needs you.</td>
+</tr>
+<tr>
+<td><a href="examples/03_Projects/FitBuddy"><img src="docs/images/project-fitbuddy.png" alt="FitBuddy: today's weight 72.4 kg, the change since yesterday and last week, 12 days in a row" width="100%"></a><br><b><a href="examples/03_Projects/FitBuddy">FitBuddy</a></b>: a fitness buddy: 3-second weigh-ins, interval training, stand-up and water reminders.</td>
+<td><a href="examples/03_Projects/LaunchTracker"><img src="docs/images/project-launchtracker.png" alt="LaunchTracker: Starship Flight 12 counting down on flip tiles, GO, 20 December 07:30 from Starbase" width="100%"></a><br><b><a href="examples/03_Projects/LaunchTracker">LaunchTracker</a></b>: the next SpaceX launch counting down, with alerts and a liftoff.</td>
+</tr>
+<tr>
+<td><a href="examples/03_Projects/SkySpotter"><img src="docs/images/project-skyspotter.png" alt="SkySpotter: QFA81, Sydney to Singapore, Qantas A330-300 at 37000 ft, 12 km north-east" width="100%"></a><br><b><a href="examples/03_Projects/SkySpotter">SkySpotter</a></b>: the planes over your home: the nearest one, a radar, today's numbers, alerts.</td>
+<td><a href="examples/03_Projects/SpaceNow"><img src="docs/images/project-spacenow.png" alt="SpaceNow: the ISS over the South Pacific on a world map, 5,365 km away, the next visible pass in 2 hours 40 minutes" width="100%"></a><br><b><a href="examples/03_Projects/SpaceNow">SpaceNow</a></b>: where the ISS is now and when to see it pass, people in space, tonight's sky, aurora, asteroids, Voyager.</td>
 </tr>
 </table>
 
