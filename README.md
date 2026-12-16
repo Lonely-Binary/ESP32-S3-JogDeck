@@ -99,6 +99,14 @@ Every one is a finished program with its full source. Install it from Chrome or 
 <td><a href="examples/03_Projects/SkySpotter"><img src="docs/images/project-skyspotter.png" alt="SkySpotter: QFA81, Sydney to Singapore, Qantas A330-300 at 37000 ft, 12 km north-east" width="100%"></a><br><b><a href="examples/03_Projects/SkySpotter">SkySpotter</a></b>: the planes over your home: the nearest one, a radar, today's numbers, alerts.</td>
 <td><a href="examples/03_Projects/SpaceNow"><img src="docs/images/project-spacenow.png" alt="SpaceNow: the ISS over the South Pacific on a world map, 5,365 km away, the next visible pass in 2 hours 40 minutes" width="100%"></a><br><b><a href="examples/03_Projects/SpaceNow">SpaceNow</a></b>: where the ISS is now and when to see it pass, people in space, tonight's sky, aurora, asteroids, Voyager.</td>
 </tr>
+<tr>
+<td><a href="examples/03_Projects/NetScope"><img src="docs/images/project-netscope.png" alt="NetScope: WHO'S ON, 14 devices on the Wi-Fi, 2 new, a radar with a dot for each" width="100%"></a><br><b><a href="examples/03_Projects/NetScope">NetScope</a></b>: a pocket network toolbox: Wi-Fi around you, who is on your network, health and drops, Bluetooth and tracker checks.</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="examples/03_Projects/Cosmos"><img src="docs/images/project-cosmos.png" alt="Cosmos: half of the Sun on the left edge, Jupiter coming round its orbit towards the eye, and the time 14:19:48.36 with the date" width="100%"></a><br><b><a href="examples/03_Projects/Cosmos">Cosmos</a></b>: a solar-system clock in 3D, the stars above you, planet cards and a quiz, eclipses and meteor showers. All offline.</td>
+<td><a href="examples/03_Projects/Memento"><img src="docs/images/project-memento.png" alt="Memento: this decade of your life in weeks, the current week glowing, week 1,873 of your life" width="100%"></a><br><b><a href="examples/03_Projects/Memento">Memento</a></b>: a life clock: your life in weeks, a few warm words each day, and a nudge to call home.</td>
+</tr>
 </table>
 
 <p align="center"><a href="https://lonely-binary.github.io/ESP32-S3-JogDeck/"><b>⚡ Pick one and install it from your browser →</b></a></p>
