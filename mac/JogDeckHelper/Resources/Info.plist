@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>JogDeckHelper</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.lonelybinary.jogdeck.helper</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>JogDeck Helper</string>
+	<key>CFBundleDisplayName</key>
+	<string>JogDeck Helper</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Lonely Binary</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>JogDeck Helper finds your JogDeck on your Wi-Fi and sends it this Mac's status.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_macdeck._tcp</string>
+	</array>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>JogDeck Helper switches dark mode (System Events) and empties the Trash (Finder) only when you choose it on JogDeck.</string>
+	<key>ATSApplicationFontsPath</key>
+	<string>Fonts</string>
+</dict>
+</plist>

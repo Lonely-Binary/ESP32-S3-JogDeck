@@ -11,6 +11,7 @@ on:
       - 'AGENTS.md'
       - 'docs/flash/**'
       - 'docs/images/**'
+      - 'docs/helper/**'
       - 'tools/flash/**'
       - '.github/workflows/flash-page.yml'
   schedule:

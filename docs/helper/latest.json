@@ -1,0 +1,5 @@
+{
+  "version": "1.0.0",
+  "url": "https://github.com/Lonely-Binary/ESP32-S3-JogDeck/releases/latest/download/JogDeckHelper.dmg",
+  "notes": "First version: Mac status on JogDeck, and keep awake, mute, Focus, lock, display off, screenshot, dark mode, eject and empty Trash from the wheel."
+}
