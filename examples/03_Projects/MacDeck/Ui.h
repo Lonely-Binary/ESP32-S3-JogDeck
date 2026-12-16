@@ -104,5 +104,6 @@ struct UiView {
 
 bool uiBegin();                                   // false: no memory for the glow layer
 void uiDraw(uint16_t *fb, const UiView &v);
+extern uint32_t uiTimes[5];   // the last frame in microseconds: clear, glow pass, base pass, blur, top pass
 // The QR code for the Helper download page lives in the assets; this draws it
 // 76 x 76 at the left, as on the first-use screen.

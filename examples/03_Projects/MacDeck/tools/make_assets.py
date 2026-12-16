@@ -16,7 +16,7 @@ from PIL import Image, ImageFont
 import qrcode
 
 D = sys.argv[1]
-HELPER_URL = os.environ.get("HELPER_URL", "https://lonelybinary.com/macdeck")
+HELPER_URL = os.environ.get("HELPER_URL", "https://github.com/Lonely-Binary/ESP32-S3-JogDeck/releases/latest")
 TTF = os.path.join(os.path.dirname(__file__), "fonts", "ShareTechMono-Regular.ttf")   # SIL OFL 1.1, see fonts/
 out = ["// Made by tools/make_assets.py from the design folder - do not edit by hand.",
        "// Font: Share Tech Mono (SIL Open Font License 1.1).",
