@@ -329,7 +329,12 @@ Complete programs in https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main
 | `03_Projects/Weather` | HTTPS + ArduinoJson (Open-Meteo), settings for cities |
 | `03_Projects/Ticker` | prices from web APIs, `rows()` settings, several Wi-Fi networks |
 | `03_Projects/RateDesk` | ten years of exchange rates cached in flash, range and percentile, alerts |
+| `03_Projects/FitBuddy` | daily records in `Preferences`, a CSV log on the settings page, interval timer, reminders in set hours, fonts baked from the design with Chrome |
+| `03_Projects/LaunchTracker` | a rate-limited web API (15 requests an hour) with a request budget, saved lists, alerts at set times, a full-screen countdown and liftoff, a QR code for a link |
+| `03_Projects/SkySpotter` | live positions from a web API with a daily request budget spread over the day, dead reckoning between answers, an aircraft type table, shapes turned to any heading, daily statistics saved to LittleFS, alerts |
+| `03_Projects/SpaceNow` | orbits worked out on the board (SGP4 from TLEs) and visible passes over the user's place, the Sun, Moon and planets computed offline, several web APIs on their own schedules in a background task, pass and aurora alerts |
 | `03_Projects/Radio` | MP3 streams with ESP8266Audio through the speaker |
+| `03_Projects/AgentLight` | a status light for Claude Code and Codex: a small HTTP server (port 8080) for JSON events, hook script for the computer |
 | `03_Projects/LightPainter` | uploaded pictures (`files()`), LittleFS, JPEG/PNG decoding |
 | `03_Projects/Control` | USB HID (TinyUSB, `USBMode=default`) and Bluetooth HID |
 
