@@ -1,0 +1,48 @@
+# Life expectancy at birth (years), 2024, by sex: World Bank World Development Indicators,
+# SP.DYN.LE00.FE.IN and SP.DYN.LE00.MA.IN (data from the UN World Population Prospects), CC BY 4.0.
+# Fetched 2026-12-16 from https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.FE.IN?format=json
+# christmas / lunar: 1 = lines about that season are shown. mothers / fathers: the day, as
+#   nth <month> <n> <weekday>, last <month> <weekday>, fixed <month> <day>, easter <days after Easter>,
+#   france (last Sunday of May, or the first of June when that is Pentecost), - (none)
+name,iso3,female,male,christmas,lunar,mothers,fathers
+World average,WLD,76.0,71.1,1,0,-,-
+Argentina,ARG,80.0,75.0,1,0,nth 10 3 sun,nth 6 3 sun
+Australia,AUS,85.1,81.1,1,0,nth 5 2 sun,nth 9 1 sun
+Austria,AUT,84.3,79.8,1,0,nth 5 2 sun,nth 6 2 sun
+Belgium,BEL,84.4,80.3,1,0,nth 5 2 sun,nth 6 2 sun
+Brazil,BRA,79.1,73.0,1,0,nth 5 2 sun,nth 8 2 sun
+Canada,CAN,84.3,80.0,1,0,nth 5 2 sun,nth 6 3 sun
+Chile,CHL,83.2,79.5,1,0,nth 5 2 sun,nth 6 3 sun
+China,CHN,81.0,75.2,0,1,nth 5 2 sun,nth 6 3 sun
+Colombia,COL,80.6,75.2,1,0,last 5 sun,nth 6 3 sun
+Denmark,DNK,84.2,80.4,1,0,nth 5 2 sun,fixed 6 5
+Finland,FIN,85.0,79.8,1,0,nth 5 2 sun,nth 11 2 sun
+France,FRA,85.9,80.2,1,0,france,nth 6 3 sun
+Germany,DEU,83.2,78.5,1,0,nth 5 2 sun,easter 39
+Greece,GRC,84.4,79.4,1,0,nth 5 2 sun,nth 6 3 sun
+Hong Kong,HKG,88.2,82.7,1,1,nth 5 2 sun,nth 6 3 sun
+India,IND,73.9,70.7,0,0,nth 5 2 sun,nth 6 3 sun
+Ireland,IRL,84.7,81.4,1,0,easter -21,nth 6 3 sun
+Italy,ITA,86.0,82.0,1,0,nth 5 2 sun,fixed 3 19
+Japan,JPN,87.1,81.1,0,0,nth 5 2 sun,nth 6 3 sun
+Malaysia,MYS,79.5,74.4,0,1,nth 5 2 sun,nth 6 3 sun
+Mexico,MEX,78.0,72.4,1,0,fixed 5 10,nth 6 3 sun
+Netherlands,NLD,83.4,80.6,1,0,nth 5 2 sun,nth 6 3 sun
+New Zealand,NZL,83.7,80.4,1,0,nth 5 2 sun,nth 9 1 sun
+Norway,NOR,84.8,81.6,1,0,nth 2 2 sun,nth 11 2 sun
+Pakistan,PAK,70.3,65.5,0,0,nth 5 2 sun,nth 6 3 sun
+Peru,PER,80.3,75.6,1,0,nth 5 2 sun,nth 6 3 sun
+Philippines,PHL,73.0,67.0,1,0,nth 5 2 sun,nth 6 3 sun
+Poland,POL,82.2,74.8,1,0,fixed 5 26,fixed 6 23
+Portugal,PRT,85.2,79.7,1,0,nth 5 1 sun,fixed 3 19
+Singapore,SGP,85.6,81.2,1,1,nth 5 2 sun,nth 6 3 sun
+South Africa,ZAF,69.8,62.8,1,0,nth 5 2 sun,nth 6 3 sun
+South Korea,KOR,86.6,80.8,1,1,fixed 5 8,fixed 5 8
+Spain,ESP,86.5,81.4,1,0,nth 5 1 sun,fixed 3 19
+Sweden,SWE,85.6,82.6,1,0,last 5 sun,nth 11 2 sun
+Switzerland,CHE,86.2,82.7,1,0,nth 5 2 sun,nth 6 1 sun
+Thailand,THA,81.0,72.3,0,0,fixed 8 12,fixed 12 5
+Turkey,TUR,80.3,74.6,0,0,nth 5 2 sun,nth 6 3 sun
+United Kingdom,GBR,83.3,79.5,1,0,easter -21,nth 6 3 sun
+United States,USA,81.4,76.5,1,0,nth 5 2 sun,nth 6 3 sun
+Vietnam,VNM,79.4,70.1,0,1,-,-

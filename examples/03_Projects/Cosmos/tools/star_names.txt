@@ -1,0 +1,67 @@
+# Bright stars with names (IAU Working Group on Star Names) for Cosmos.
+# BSC star | name | light years (0 = leave out) | a short note
+Alp CMa | Sirius | 8.6 | BRIGHTEST STAR IN THE NIGHT SKY
+Alp Car | Canopus | 310 | SECOND BRIGHTEST STAR
+Alp1Cen | Rigil Kentaurus | 4.4 | THE NEAREST STAR YOU CAN SEE
+Alp Boo | Arcturus | 37 | AN ORANGE GIANT
+Alp Lyr | Vega | 25 | THE POLE STAR IN 12,000 YEARS
+Alp Aur | Capella | 43 | TWO PAIRS OF STARS IN ONE
+Bet Ori | Rigel | 860 | A BLUE SUPERGIANT
+Alp CMi | Procyon | 11 | ONE OF OUR NEAREST NEIGHBOURS
+Alp Eri | Achernar | 140 | SPINS SO FAST IT IS SQUASHED
+Alp Ori | Betelgeuse | 550 | A RED SUPERGIANT, ONE DAY A SUPERNOVA
+Bet Cen | Hadar | 390 | POINTS TO THE SOUTHERN CROSS
+Alp Aql | Altair | 17 | SPINS ONCE EVERY 9 HOURS
+Alp1Cru | Acrux | 320 | THE FOOT OF THE SOUTHERN CROSS
+Alp Tau | Aldebaran | 65 | THE BULL'S RED EYE
+Alp Sco | Antares | 550 | ITS NAME MEANS RIVAL OF MARS
+Alp Vir | Spica | 250 | TWO HOT STARS IN A TIGHT ORBIT
+Bet Gem | Pollux | 34 | HAS A PLANET OF ITS OWN
+Alp PsA | Fomalhaut | 25 | THE LONELY STAR OF AUTUMN
+Alp Cyg | Deneb | 2600 | ONE OF THE MOST POWERFUL STARS YOU CAN SEE
+Bet Cru | Mimosa | 280 | IN THE SOUTHERN CROSS
+Alp Leo | Regulus | 79 | THE HEART OF THE LION
+Eps CMa | Adhara | 430 | IN THE GREAT DOG
+Alp Gem | Castor | 51 | SIX STARS IN ONE
+Lam Sco | Shaula | 570 | THE SCORPION'S STING
+Gam Ori | Bellatrix | 250 | ORION'S SHOULDER
+Bet Tau | Elnath | 130 | THE TIP OF THE BULL'S HORN
+Eps Ori | Alnilam | 2000 | THE MIDDLE OF ORION'S BELT
+Zet Ori | Alnitak | 0 | IN ORION'S BELT
+Del Ori | Mintaka | 0 | IN ORION'S BELT
+Alp UMi | Polaris | 430 | THE NORTH STAR
+Alp Hya | Alphard | 180 | THE LONELY ONE
+Alp UMa | Dubhe | 120 | POINTS TO THE NORTH STAR
+Alp Per | Mirfak | 510 | THE HEART OF PERSEUS
+Del CMa | Wezen | 1600 | A YELLOW SUPERGIANT
+Gam Cyg | Sadr | 1800 | THE MIDDLE OF THE NORTHERN CROSS
+Alp Pav | Peacock | 180 | THE PEACOCK'S STAR
+Bet Leo | Denebola | 36 | THE LION'S TAIL
+Bet Per | Algol | 90 | THE DEMON STAR: DIMS EVERY 3 DAYS
+Omi Cet | Mira | 300 | COMES AND GOES OVER 11 MONTHS
+Bet1Cyg | Albireo | 430 | A GOLD AND BLUE DOUBLE STAR
+Eta Tau | Alcyone | 440 | BRIGHTEST OF THE PLEIADES
+Zet UMa | Mizar | 83 | A FAMOUS DOUBLE STAR
+Alp And | Alpheratz | 97 | A CORNER OF THE GREAT SQUARE
+Alp Ari | Hamal | 66 | THE RAM'S HEAD
+Eps Sgr | Kaus Australis | 140 | THE BOTTOM OF THE TEAPOT
+Sig Sgr | Nunki | 230 | IN THE TEAPOT
+Alp Gru | Alnair | 100 | THE CRANE'S BRIGHT STAR
+Alp TrA | Atria | 390 | AN ORANGE GIANT
+Eps Car | Avior | 630 | IN THE FALSE CROSS
+Bet Car | Miaplacidus | 110 | THE SHIP'S KEEL
+Gam Cru | Gacrux | 89 | A RED GIANT IN THE CROSS
+Kap Ori | Saiph | 650 | ORION'S KNEE
+Bet UMi | Kochab | 130 | GUARDIAN OF THE POLE
+Alp Oph | Rasalhague | 49 | THE SERPENT BEARER'S HEAD
+Eps Peg | Enif | 690 | THE HORSE'S NOSE
+Alp Peg | Markab | 140 | A CORNER OF THE GREAT SQUARE
+Alp Cas | Schedar | 230 | IN THE W OF CASSIOPEIA
+Gam1Leo | Algieba | 130 | A GOLDEN DOUBLE STAR
+Alp Cep | Alderamin | 49 | THE POLE STAR IN 5,500 YEARS
+Bet Cet | Diphda | 96 | THE SEA MONSTER'S TAIL
+Alp Ser | Unukalhai | 74 | THE SERPENT'S NECK
+The Cen | Menkent | 59 | THE CENTAUR'S SHOULDER
+Alp2CVn | Cor Caroli | 110 | THE HEART OF CHARLES
+Bet1Sco | Acrab | 400 | THE SCORPION'S FOREHEAD
+Gam Gem | Alhena | 110 | THE TWINS' FOOT

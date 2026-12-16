@@ -1,0 +1,618 @@
+# Memento's own lines. All written for Memento (MIT License, like the code).
+# How to edit: see CONTENT.md. In short:
+#   ## name        starts a group (the groups are listed in CONTENT.md)
+#   @tag text      a line shown only when the tag is true (@night, @weekend, ...; list in CONTENT.md)
+#   text           a line shown any time
+# Write in normal sentence case; JogDeck shows it in capitals.
+# Then run: python3 tools/make_content.py   (it checks every line fits the screen)
+
+## home
+When did you last call your mum? Today would be a good day.
+Call your dad. He won't say it, but he waits for it.
+Your parents still remember your first steps. Call and tell them how you're doing.
+One day you will wish you had asked more questions. Ask them now.
+Ask your mum what she was like at your age.
+Ask your dad about the job he never talks about.
+The call you keep putting off takes ten minutes.
+Somewhere, someone checks their phone hoping it's you.
+You don't need a reason to call. "Just calling" is enough.
+Go home this year for no reason at all.
+Eat one meal with your family with no phones on the table.
+Tell them you love them. Out loud, not just in a card.
+Your brother may never call first. Be the one who does.
+Your sister would love to hear from you. Just because.
+Old friends don't expire. Send the message.
+Write down your grandmother's recipes while she can still tell you the secret.
+Take a photo with your parents. Not of them. With them.
+Record your dad telling the story he always tells. One day you'll want his voice.
+Your children will remember how you listened, not what you bought.
+When your child talks to you, close the laptop. It matters more than it looks.
+The kids will grow up before the to-do list is done. Choose the kids.
+Try saying "yes" instead of "not now" once today.
+A two-line message can calm your mum's whole evening.
+Send your parents a photo of your ordinary day. They love ordinary.
+Book the trip home before work books your time.
+Thank your parents for one specific thing. They'll remember it for years.
+Part of who you are was learned at their kitchen table. Tell them.
+Your parents weren't perfect. They were learning too. Forgive them a little.
+Your parents were once young and unsure, just like you.
+If you can still hug your parents, you are richer than you think.
+Notice how they've slowed down. Walk at their pace.
+Help them with the thing they're too proud to ask about.
+Visit, and stay a little longer than you planned.
+Show your mum the phone thing again. Patiently, the way she taught you to tie your laces.
+Your family doesn't need you to be impressive. They need you to be there.
+Make the weekly call a habit. Habits outlast good intentions.
+Tonight, ask someone at home: "How was your day, really?"
+Read to a child tonight. Your voice is the gift, not the story.
+Say goodnight properly. Not from the other room.
+Your grandparents have stories nobody else knows. Ask for one.
+Cook your mum's dish today. Then call and tell her yours wasn't as good.
+A short visit beats a long plan that never happens.
+Today, be the one who calls first.
+Say something kind in the family group chat.
+Hug the people at home a little longer tonight.
+Someone at home made today easier for you. Thank them.
+Don't save the kind words for a speech. Say them at dinner.
+Make time for your partner, like you did at the start.
+Ask your partner what they're carrying this week.
+@visits Your parents count the visits, even if you don't.
+You can't choose your family. You can choose to call anyway.
+It doesn't have to be a long call. It just has to happen.
+Look through the old photos with them. Let them tell you who everyone is.
+Write a letter to someone in your family. On paper. It will be kept.
+Your family won't remember the busy year. They'll remember you being there.
+Leave work on time today. Someone at home is waiting.
+Be home for dinner tonight, if you can.
+"We should catch up soon." Set the date today.
+Distance is only kilometres. A call closes it in seconds.
+Make a plan with your parents that's just for fun, not errands.
+Ask your parents what they're proud of. Then tell them you're proud of them.
+One day you'll be the one waiting for the call. Make the call.
+Tell your child one thing you love about them that has nothing to do with school.
+Children remember the weekend you played, not the one you worked.
+Sit with your teenager. Say little. Stay.
+Nobody ever said, "I wish I'd called less."
+Love is often just showing up again.
+Say "I'm proud of you" to someone in your family this week.
+Your parents are getting older on the same days you are. Spend some of them together.
+@visits Every visit home is one you'll be glad you made.
+Grandparents and grandchildren need each other. Make the visit happen.
+Ask your mum about the day you were born.
+Ask your parents how they met. Listen to the whole story.
+Your dad might not say "I love you". Listen for "Drive safely".
+Mum says she's fine. Call anyway.
+The people who raised you still worry. Let them know you're okay.
+Call an aunt, an uncle, a cousin. Families are kept by small calls.
+Have dinner at the table tonight. Together, if you can.
+Let your parents help you with something. They miss being needed.
+Tell your family the good news first, before the world.
+Visit the place you grew up. Bring someone who knows it.
+Share a meal with someone who lives alone.
+A family is a long conversation. Add a line to it today.
+@weekend It's the weekend. Is there someone you could visit?
+@weekend Lunch with your parents this weekend beats any other plan.
+@weekend Weekends are short. Spend this one on people.
+@weekend Make pancakes, play a board game, go for a walk. Weekends are for this.
+@mothers Mother's Day is coming. Don't only send flowers. Call, and stay on the line.
+@mothers Your mum never needed a special day. But she'd love a call on this one.
+@mothers Mother's Day is near. Tell her one thing she got right.
+@fathers Father's Day is coming. Dads rarely ask. Show up anyway.
+@fathers Father's Day is near. Ask your dad what he wanted to be when he was young.
+@fathers Father's Day is coming. A long walk together is better than a gift.
+@christmas The best present this Christmas is your time. Bring plenty.
+@christmas This Christmas, look at the faces around the table, not at the screen.
+@christmas Someone will spend Christmas alone this year. A call means more than you know.
+@lunar New Year is coming. Go home if you can. Call if you can't.
+@lunar The reunion dinner is the best meal of the year. Be at that table.
+@lunar New Year: bring your parents something, and your time most of all.
+@newyear New year, same family. Call them before the resolutions start.
+@birthday On your birthday, call your mum. She was there too.
+
+## you
+Drink a glass of water. Right now. I'll wait.
+Have you eaten a proper meal today?
+Stand up, stretch, look out of a window.
+You are not your job. You're the person doing it.
+The inbox will never be empty. You're allowed to stop anyway.
+Rest is not a prize for finishing. It's part of the work.
+Go for a ten-minute walk. Leave the phone behind.
+Your body has carried you through every day of your life. Be kind to it.
+Breathe in for four, out for six. Do it three times.
+Put the phone down for an hour. The world will wait.
+Sleep is not wasted time. Go to bed a little earlier tonight.
+Unclench your jaw. Drop your shoulders. There.
+When did you last do something just because you enjoy it?
+Eat lunch away from the desk today.
+Book the doctor's appointment you keep putting off.
+Get some daylight on your face before noon.
+You'd tell a friend to rest. Take your own advice.
+Being busy is not the same as living well.
+It's okay to say no. "No" is a complete sentence.
+You don't have to earn a day off.
+Take the holiday. Nobody wins a prize for unused leave.
+Your worth is not measured in hours worked.
+Close one tab, one app, one worry. Breathe.
+Go outside. Look up. Notice the sky.
+Look at something far away for twenty seconds. Your eyes will thank you.
+Move a little. Your mind follows your body.
+Be as patient with yourself as you are with others.
+If you're tired, rest. Don't quit. Rest.
+A good day can be small: a walk, a meal, a good night's sleep.
+Do one thing slowly today, on purpose.
+Cook something simple and eat it sitting down.
+Your health is the one thing work can't give back.
+Laugh at something today. Go and find it if you have to.
+Listen to a song you loved at sixteen.
+Read ten pages of a book today. Paper, not a screen.
+Tidy one small corner. It helps more than you'd think.
+How are you, really? Take a moment to check.
+You don't have to be productive to be worth something.
+Take a proper break. Not a scroll. A break.
+Sit in the sun for five minutes. That's the whole task.
+Your to-do list is a tool, not a verdict.
+It's fine to have an ordinary day.
+Walk somewhere you've never walked before.
+Water, a walk, an early night. Some medicine is simple.
+Turn off the notifications for one evening.
+Easy on the coffee after lunch. Tonight's sleep will thank you.
+Spend part of today with no screen at all.
+A hobby doesn't have to make money. It only has to make you happy.
+Ask for help. People like being asked more than you think.
+If you feel unwell, don't push through. Rest, or see someone.
+Your mind needs rest too. Do nothing for five minutes.
+Small habits kept for years change a life.
+Hold a warm cup in both hands and take five slow breaths.
+Your best work comes from a rested mind, not a tired one.
+You can't pour from an empty cup. Fill yours today.
+Say no to one thing this week, so you can say yes to yourself.
+Have a shower, open a window, put on music. Start again.
+Leave a gap in your calendar. Life needs room.
+Eat something green today. And something you love.
+A tired brain makes problems look bigger. Rest first, then decide.
+Nobody will remember that you answered email at midnight.
+Make your bed, drink your water, step outside. Small wins count.
+You are allowed to log off.
+@night It's late. The work will still be there tomorrow. You need sleep more than it needs you.
+@night Nothing good gets decided at 2 a.m. Go to bed.
+@night Still up? Put the phone face down and close your eyes.
+@night The day is done. Whatever didn't get finished can wait.
+@night Tomorrow's you will thank tonight's you for sleeping.
+@night Late nights add up. So does rest. Choose rest tonight.
+@night Screens off now. Let your mind get quiet.
+@night You did enough today. Go to sleep.
+@late Still working? Write down where you stopped, and stop.
+@late Your evening belongs to you. Take it back.
+@late Close the laptop. The rest is tomorrow's.
+@late The job will take every hour you give it. Keep some for yourself.
+@monday Monday. Go gently. You don't have to win the whole week today.
+@monday New week. Put one thing in it just for you.
+@friday Friday. Leave on time, and leave work at work.
+@weekend It's the weekend. Do one thing that isn't useful at all.
+@weekend Sleep in a little. Then go outside.
+@morning Good morning. Water first, then coffee.
+@morning Start slowly. Eat breakfast. The day can wait five minutes.
+@desk You've been at it a while. Stand up and stretch.
+@desk Long day at the desk? Walk to a window and rest your eyes.
+@desk Time for some water and a short walk.
+
+## hard
+It's okay to have a bad day. Tomorrow is a new one.
+You have made it through every hard day so far.
+Some days, getting through is enough. Today might be one of them.
+It's alright not to be alright.
+You don't have to have it all figured out today.
+Losing a job is not losing yourself.
+One door closed. Not every door.
+You are more than one bad result.
+A bad exam is one day in a long life. Tell your child that tonight.
+A school report doesn't measure how loved a child is. Make sure they know.
+Failing at something means you tried something. That takes courage.
+Snapped at someone today? Go back and say sorry. It still helps.
+Lost your temper? It happens to all of us. Repair it, then let it go.
+Anger is often tiredness or hurt in disguise. Look after that first.
+Be gentle with yourself. You're doing better than you think.
+@help If it feels too heavy, talk to someone today.
+Grief is love with nowhere to go. Let it be there.
+Missing someone means they mattered. Let yourself miss them.
+Lonely today? Send one message. Someone will be glad to hear from you.
+Feeling alone is more common than it looks. You are not the only one.
+Things often look different after a night's sleep.
+You're allowed to cry. It isn't weakness. It's release.
+One step at a time is still moving.
+Hard seasons end. This one will too.
+You don't need to be strong all the time.
+Asking for help is a brave thing to do.
+The plan didn't work. You're still here, and you can make another.
+Some days are for getting through. Others are for living. Both count.
+You are not behind. You're on your own road.
+Not getting the job says nothing about your worth.
+Money worries are heavy. Share them with someone you trust.
+Your feelings are real, even when they're hard to explain.
+Today was hard, and you still showed up. That counts.
+Everybody makes mistakes. Even the people who look perfect.
+An argument doesn't have to be the last word. Call tomorrow.
+Said something you regret? The next kind word can still help.
+You can start the day again at any hour.
+Being tired doesn't mean you're failing.
+There's no deadline for healing.
+When it's too much, make it smaller: the next hour, the next meal, the next sleep.
+Breathe. You don't have to fix everything tonight.
+Your child failed a test? Ask how they feel before you ask what happened.
+Children remember how we reacted far longer than the result itself.
+Disappointment means you cared. That isn't a bad thing.
+Life isn't a race. Some chapters are just slower.
+Rough week? Do one kind thing for yourself tonight.
+You're allowed to change your mind, your path, your plans.
+Don't compare your hardest day with someone else's best photo.
+Even on a bad day, someone loves you. Let them know how you are.
+It's okay to need people.
+What you can't control, let go. What you can, one thing at a time.
+You don't have to carry it alone. Tell someone.
+A bad day is not a bad life.
+Hard times teach what easy times can't. You'll see it later.
+What you feel now won't last forever.
+You've got back up after every fall so far.
+Some answers take seasons, not days. Be patient with yourself.
+Struggling isn't failing. It's often what growing feels like.
+Talk to someone you trust this week. Not to fix it. Just to be heard.
+@help If things feel very dark, please talk to someone today. You matter.
+Nobody gets through life without hard days. You're in good company.
+You've been brave in ways nobody saw. It still counts.
+The world is better with you in it.
+Give it time. Give yourself time.
+If you were unfair to someone, say so. It takes courage, and it heals.
+Your child is not their grades. Neither are you.
+Plans fall apart. People get back up. You will too.
+A setback is a chapter, not the whole book.
+Don't decide anything big on your worst day.
+Let today be a rest day for your heart.
+You're not too much. You're not too little. You're human.
+@afterlow Yesterday was hard. You can take today slowly.
+@afterlow Yesterday was heavy. Be kind to yourself today.
+@afterlow After a low day, small things count double: a walk, a call, a good meal.
+@afterlow Thank you for being honest about yesterday. Today is a fresh page.
+@afterlow One low day doesn't undo the good ones. Look at your map.
+@afterlow Rough patch? Tell one person how you're really doing today.
+@night Can't sleep for worrying? Write it down. In the morning it will look smaller.
+@night Worries are loudest at night. They're quieter in daylight. Rest now.
+
+## journey
+Life is a journey, and you've already walked a good part of it. Look how far you've come.
+Today is the youngest you will ever be again.
+You'll never have this exact day again. Notice it.
+Someday you'll miss this ordinary day. Enjoy it now.
+The years go fast. The good days go faster. Notice them.
+You've lived thousands of days. Most of the best ones were simple.
+Think of who you were ten years ago. Be proud of how far you've come.
+@left You have fewer summers ahead than you think. Spend this one well.
+@left You'll see the blossom only so many more times. Go and see it this year.
+One day you'll tell stories about this year. Make it a good one.
+Ordinary days are most of a life. Make them good ones.
+The best moments rarely come with a warning. Stay present.
+Most of what worries you today won't matter in a year.
+What will you remember from this week? Do more of that.
+A life is made of days like this one.
+Time with people you love is never wasted.
+You can't buy back time. You can spend it better.
+Life isn't measured in hours worked. It's measured in moments shared.
+Slow down. The view is part of the journey.
+Your story is still being written. Today is a page.
+Happiness hides in small things: warm bread, a good song, a long talk.
+Count the good days, not only the hard ones.
+Don't wait for a special occasion. Today is one.
+Use the good plates. Wear the nice shirt. Today counts.
+The candle you're saving for a special day? Light it tonight.
+Every week is a page. Write something worth reading back.
+The seasons change whether we notice or not. Notice this one.
+Take more photos of people, fewer of food.
+Write down three good things from today. Read them on a hard day.
+Ten years from now, today will be "the good old days".
+Look how much you've lived through. You are quietly remarkable.
+Some of your best days haven't happened yet.
+You only get today once. Be here for it.
+The years you spent learning weren't wasted. They built who you are.
+@left If you had one more year, who would you spend it with? Start now.
+Ask yourself: is this how I want to spend my one life?
+There is time for everything that really matters.
+Life is not an emergency. Most things can wait. People can't.
+Look up from the screen. The world is still beautiful.
+Not every day has to be productive. Some just have to be lived.
+A good life is many good days in a row. This could be one.
+You don't need a new year to begin again. You have this morning.
+The clock runs the same for everyone. What you fill it with is yours.
+What would you at eighty thank you for doing today?
+Kindness, health, people, time. Everything else is extra.
+Joy often hides in the plans you nearly cancelled.
+Nobody else has lived exactly your life. It's a good story.
+Sit still for one minute and listen. Life is quietly happening.
+Remember your first day at a new school? You were brave then too.
+Watch a sunrise or a sunset this week. It's free, and never the same twice.
+Make a memory this week, on purpose.
+The moments you'll keep forever are happening on days like this.
+Your future is built from today's small choices.
+You've already walked a long way. Rest a little, then keep going.
+You can't go back. You can begin here, today.
+Every person you love was once a stranger. Life is full of surprises.
+Somebody is grateful you exist. Probably more than one.
+The good old days are happening now. Look around.
+Remember: you once wished for the life you have now.
+Don't rush through the middle. The middle is most of it.
+The little things are not little. They are life.
+Notice when you are happy. Say it: "This is nice."
+A slow morning, a long talk, a full table. That's wealth.
+Time is the one gift you give that can't be bought again.
+@left Life is long enough, if you don't wait to live it.
+@birthday It's your birthday week. Another year of stories. Thank the people who were in them.
+@birthday Your birthday is near. Look back kindly, look forward gladly.
+@newyear A new year is coming. What do you want more of? Less of?
+@newyear Last days of the year. Write down its best moment.
+@newyear New year. Same you, a little wiser. A good start.
+@summer Summer is here. Spend a long evening outside.
+@summer Eat something cold under a tree, with someone you like.
+@winter Winter: warm drinks, long talks, early nights. Enjoy them.
+@spring Spring is here. Take a walk and notice what's growing.
+@autumn Autumn. Walk through the leaves like you did as a kid.
+
+## kind
+Notice one good thing today. Say it out loud.
+Write down three things you're thankful for. Small ones count.
+Thank someone who never hears it.
+Who made your life better this year? Tell them.
+Apologise for that thing. You'll feel lighter.
+Forgive someone. Not for them. For your own peace.
+Send a kind message to someone who doesn't expect it.
+Compliment a stranger. It might be the best part of their day.
+Be patient with the person serving you. Their day is long too.
+Thank a teacher, a mentor, your first boss. They'd love to know.
+Listen today without planning your reply.
+Hold the door. Let someone in. Small kindnesses add up.
+Talk to yourself in the voice you'd use for a friend.
+Kindness costs nothing and is remembered for years.
+Assume the best about someone today.
+Say "I appreciate you" to someone at work.
+Leave something a little better than you found it.
+Ask someone how they are, and wait for the real answer.
+Text a friend: "I thought of you today."
+Be gentle with the people you love most. They see you at your most tired.
+Let someone else be right today.
+Give a proper hug. The long kind.
+Remember someone's name and use it. People feel seen.
+Gratitude turns what we have into enough.
+Look around: somebody here helped you become you.
+Before bed, name one person you're grateful for.
+Reply to the message you've been leaving. They're waiting.
+Help someone with something small today, without being asked.
+A kind word travels further than you'll ever see.
+Be the reason someone smiles today.
+Say sorry first. It isn't losing. It's caring.
+Notice the quiet one in the room.
+Visit someone who is lonely. You may both feel better.
+Share your lunch, your time, or your umbrella.
+Thank your body. It has done a lot for you.
+Notice who always shows up for you. Show up for them.
+A grudge is heavy to carry. Put it down.
+You can't change what happened. You can change what happens next.
+Write a thank-you note by hand.
+Forgive yourself too. You did what you could with what you knew.
+Be kind to your neighbours. You share more than a fence.
+Remember who was kind to you when you had nothing.
+Ask an older person for advice. Then really listen.
+Celebrate someone else's good news as if it were yours.
+A small "well done" can carry someone for a week.
+Try not to complain once today. See what changes.
+Life is full of quiet gifts: the sky, a meal, a voice you love.
+You have more than you notice. Look again.
+Pass on a kindness someone once gave you.
+Speak kindly to yourself. You're listening.
+Be kind to the new person. You were new once.
+Say thank you to the cleaner, the driver, the cook.
+Tell someone what they taught you.
+Give your full attention to one person today. It's rare, and they'll feel it.
+@christmas Christmas: the table, the noise, the old jokes. Be thankful for all of it.
+@lunar Settle old quarrels before the new year begins.
+
+## courage
+Start the thing you've been putting off. Just ten minutes.
+It's not too late. It almost never is.
+The first step doesn't have to be big. It just has to be taken.
+You don't need to feel ready. Start anyway.
+Done is better than perfect. Begin.
+Ask the question you're afraid to ask.
+Apply for it. The worst they can say is no.
+Learn the thing you said you were too old for.
+Write the first sentence. The rest will follow.
+Take the class, book the trip, make the call.
+Courage is doing it while you're still scared.
+Small steps taken every day go further than big plans.
+You've done hard things before. You can do this one.
+The dream you put away. Is it still waiting? Take it out and look.
+Say what you really think, kindly.
+Big changes often start on an ordinary Tuesday.
+You can change direction at any age.
+If not now, when? Pick a date.
+One thing at a time. Just the next one.
+Do one thing today the younger you would be proud of.
+Try. Failing is better than wondering.
+Ask for the raise, the help, the hug.
+Send the email you keep writing in your head.
+Fear often means you care. Go gently, but go.
+Years ago would have been a good time to start. Today is the next best.
+Today, do the thing you'd regret not doing.
+Make a start you can finish today.
+You're allowed to begin again, as many times as it takes.
+Learn something new this month. Your brain loves it.
+Say yes to something unfamiliar this week.
+Don't wait for anyone's permission to live your life.
+Start the savings, the lessons, the garden. Future you is waiting.
+Ask for help with the first step. It's still your step.
+Turn "someday" into a date on the calendar.
+Doubt is normal. Do it anyway, and do it scared.
+Be brave enough to be a beginner.
+A small step today beats a perfect plan for next year.
+Your ideas deserve a try.
+Cross one thing off the "one day" list.
+You know what you need to do. Do the first five minutes.
+Speak up in the meeting. Your view counts.
+Go back to the thing you loved before life got busy.
+@monday A new week: one brave thing. Just one.
+@morning Start this morning with the hardest thing. The rest will feel easy.
+
+## evening
+What made you smile today? Keep it with you as you fall asleep.
+Who was kind to you today? Remember their face.
+What can you let go of before tomorrow?
+If today was hard, it's over now. You made it.
+Name one thing you did well today. There is one.
+Did you say what you meant today? Tomorrow is another chance.
+Put today down. You don't need to carry it to bed.
+The day is done. Be proud of the small things in it.
+Something to do differently? Write it down, then forgive yourself.
+Tonight, think of someone you love and wish them well.
+Thank the day for what it gave you, even the hard parts.
+Close your eyes and replay the best minute of today.
+Tell someone at home one good thing about your day.
+Was there a moment you were truly present? Find another tomorrow.
+Rest now. You've done enough for one day.
+What surprised you today?
+Who did you think of today? Maybe tell them tomorrow.
+Today is a page in your story. What would you call it?
+Let the dishes wait. Sit with the people you love for a while.
+One good thing about today? Say it before you sleep.
+
+## morning_q
+What matters most today?
+Who will you call today?
+What can wait today?
+What makes today good?
+Who can you help today?
+What will you say no to?
+One thing for you today?
+Who needs a thank-you?
+What is your small step?
+How will you rest today?
+What will you do slowly?
+Who have you missed?
+What's good in your life?
+What will you learn?
+When will you call Mum?
+Where will you walk?
+What can you let go of?
+How can today be kind?
+What's one brave thing?
+What do you need today?
+Who might need you?
+What did you put off?
+What will you enjoy?
+What's worth your time?
+Who will you listen to?
+What will you not rush?
+Who can you surprise?
+What would Dad enjoy?
+
+## morning_a
+Good. Go make it happen.
+Good. Hold on to that.
+Lovely. One step at a time.
+Good. Keep it close.
+Good. The rest can wait.
+Nice. Go gently today.
+Good. Start with that.
+That's the one. Go.
+Good choice. Enjoy today.
+Good. Make room for it.
+
+## evening_q
+Was today worth it?
+How was today, really?
+How did today feel?
+How was your day?
+Was today a good one?
+
+## evening_good
+Saved. Rest well.
+Saved. A good one.
+Saved. Sleep well.
+Keep that smile.
+
+## evening_okay
+Saved. Okay is enough.
+Saved. Rest well.
+Saved. Steady counts.
+Saved. Sleep well.
+
+## evening_low
+Tomorrow is new.
+Be gentle tonight.
+It will pass.
+Thank you. Rest now.
+
+## card_summers
+Spend one outside
+Swim in the sea again
+Picnic with family
+Take the long holiday
+Long evenings outside
+Watch the stars once
+Make this one count
+
+## card_weekends
+Plan a good one
+Keep one for family
+Not all for chores
+Go somewhere new
+Sleep in, then walk
+Keep one for friends
+Phone down, people up
+
+## card_newyears
+Make this one bright
+With people you love
+Say your wishes aloud
+A fresh page each time
+
+## card_visits
+Call them today
+Go home soon
+Stay a little longer
+Ask for their stories
+Take a photo together
+Every one counts
+
+## seen_summers
+Each one worth keeping
+Which was your best?
+More good ones to come
+Remember the sea?
+
+## seen_weekends
+So many good ones
+Plan the next one
+Lazy ones count too
+
+## seen_newyears
+Here is to the next
+Each one a new start
+Look how far you came
+
+## wish_day
+Many more good days to come
+Thank you for every one
+Here's to the next thousand
+Every day counted, every day yours
+
+## wish_week
+A lot of life, well lived
+Here's to many more weeks
+Every week a page of you
+
+## wish_birthday
+A whole new year to fill
+Call your mum. She was there too
+Another year of stories
+Thank the ones who raised you
+
+## wish_newyear
+A fresh page. Write it kindly
+More time for those you love
+Call home before the day ends
