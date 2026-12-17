@@ -14,7 +14,7 @@
 
 ## What it is
 
-A little internet radio. Push the wheel and a pointer slides along the dial to the next station, with static between stations that fades into the music. The station name glows like a valve display, and the whole screen takes the colour of the station's genre. It comes with 12 free stations; change them on your phone. HLS links (`.m3u8`), the way the stations of mainland China send, play too. Station names and song titles in Chinese are shown too. Left alone at night, the music fills the screen as big glowing columns under the time and the date. You need a small speaker in the SPEAKER connector.
+A little internet radio. Push the wheel and a pointer slides along the dial to the next station, with static between stations that fades into the music. The station name glows like a valve display, and the whole screen takes the colour of the station's genre. It comes with 12 free stations; change them on your phone. HLS links (`.m3u8`), the way the stations of mainland China send, play too. Ready-to-paste lists of Chinese stations are in [STATIONS-CN.md](STATIONS-CN.md). Station names and song titles in Chinese are shown too. Left alone at night, the music fills the screen as big glowing columns under the time and the date. You need a small speaker in the SPEAKER connector.
 
 ## Install
 
