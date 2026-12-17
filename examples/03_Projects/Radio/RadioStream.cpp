@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include <LonelyBinaryJogDeck.h>
 #include <math.h>
+#include "Chinese.h"
 #include "mp3dec.h"            // the Helix MP3 decoder, part of the ESP32 board package
 #include <ESP8266Audio.h>          // for its Helix AAC decoder (library ESP8266Audio)
 #include "libhelix-aac/aacdec.h"
@@ -59,6 +60,10 @@ void RadioStream::title(char *out, size_t size) {
 
 void RadioStream::bands(float out[12]) {
     for (int i = 0; i < 12; i++) out[i] = _bands[i];
+}
+
+void RadioStream::fineBands(float out[24]) {
+    for (int i = 0; i < 24; i++) out[i] = _fine[i];
 }
 
 // Change the state, unless another station has been asked for meanwhile
@@ -184,10 +189,10 @@ void RadioStream::readMeta(WiFiClient &client) {
     t += 13;
     const char *end = strstr(t, "';");
     if (!end) end = t + strlen(t);
+    char title[sizeof(_title)];
+    toUtf8(t, end - t, title, sizeof(title));     // Chinese stations may send GBK
     xSemaphoreTake(_lock, portMAX_DELAY);
-    size_t n = min((size_t)(end - t), sizeof(_title) - 1);
-    memcpy(_title, t, n);
-    _title[n] = 0;
+    strlcpy(_title, title, sizeof(_title));
     xSemaphoreGive(_lock);
 }
 
@@ -352,6 +357,16 @@ void RadioStream::analyse(const int16_t *pcm, int n) {
         if (shown[b] < 0) shown[b] = 0;
         _bands[b] = shown[b];
     }
+    // The night screen's 24 bands, 0 - 1, from the same FFT and loudness; it
+    // smooths them itself. The lowest are single bins, ~170 Hz apart.
+    static const int fine[25] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 23, 26, 30, 34, 39, 45, 51, 57, 64};
+    for (int b = 0; b < 24; b++) {
+        float sum = 0;
+        for (int k = fine[b]; k < fine[b + 1]; k++) sum += re[k] * re[k] + im[k] * im[k];
+        sum /= fine[b + 1] - fine[b];
+        float v = (10 * log10f(sum + 1e-9f) + 100 + b * 0.6f - (peak - 36)) / 36;
+        _fine[b] = v < 0 ? 0 : v > 1 ? 1 : v;
+    }
 }
 
 void RadioStream::soundLoop() {
@@ -388,6 +403,7 @@ void RadioStream::soundLoop() {
             inputLen = 0;
             fadeAt = 0;
             for (int b = 0; b < 12; b++) _bands[b] = 0;
+            for (int b = 0; b < 24; b++) _fine[b] = 0;
             delay(20);
             continue;
         }
@@ -398,6 +414,7 @@ void RadioStream::soundLoop() {
         }
         if (st != PLAYING || _ringGen != gen) {
             for (int b = 0; b < 12; b++) _bands[b] = 0;
+            for (int b = 0; b < 24; b++) _fine[b] = 0;
             if (_hiss > 0.01f) playHiss(_hiss, gen);
             else delay(10);
             continue;

@@ -21,14 +21,16 @@
 // while JogDeck starts to set up the Wi-Fi again.
 //
 // Each station glows in the colour of its genre. Left alone while it plays,
-// the screen dims to a clock; any touch wakes it.
+// the screen dims to the night screen: the music as big glowing columns, with
+// the time and the date; any touch wakes it. Chinese station names and song
+// titles are shown (UTF-8, or GBK from the station).
 //
 // On the Serial Monitor (115200), for testing without touching the board:
 //   u d c h   flick up, flick down, press, hold      U / D   hold up / down (again: let go)
 //   t 7       go to station 7                        stat    how it is going
 //   shot      the screen, as 284 x 76 RGB565 bytes after a line "SHOT 284 76"
 
-#define APP_VERSION "1.3.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.4.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -37,6 +39,7 @@
 #include "Screen.h"
 #include "Stations.h"
 #include "RadioStream.h"
+#include "Chinese.h"
 
 // The clock's time zone, until it is set on the page: a POSIX TZ string, e.g.
 // "CST-8" (China), "GMT0BST,M3.5.0/1,M10.5.0" (UK), "EST5EDT,M3.2.0,M11.1.0" (US East)
@@ -46,6 +49,7 @@
 
 #define SPI_HZ          40000000   // the screen's SPI clock
 #define FRAME_MS        33         // ~30 frames a second at most
+#define NIGHT_FRAME_MS  50         // 20 on the night screen: calm, and light on the CPU
 #define TUNE_MS         650        // the pointer's slide
 #define FAIL_MS         3000       // a station that does not answer: skip after this
 #define VOLUME_MS       3000       // volume closes by itself after this
@@ -81,7 +85,7 @@ bool     setupByUs = false;      // we opened setup because the Wi-Fi went away
 uint32_t wifiLostAt = 0;
 int      battery = 100;
 bool     charging = false;
-char     track[128] = "";
+char     track[192] = "";
 uint32_t drawUs = 0;             // how long the last frame took
 bool     clockSet = false;       // the clock asks the internet for the time
 uint32_t addressUntil = 0;       // showing the settings address until then (0: not)
@@ -99,6 +103,18 @@ void setMode(Mode m) {
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
+// Capitals for a-z only: the bytes of Chinese (UTF-8) stay as they are
+static void upper(String &s) {
+    for (unsigned i = 0; i < s.length(); i++)
+        if (s[i] >= 'a' && s[i] <= 'z') s[i] = s[i] - 'a' + 'A';
+}
+
+// At most `most` bytes, cut between whole characters, never inside a Chinese one
+static void fitUtf8(String &s, size_t most) {
+    size_t n = utf8Fit(s.c_str(), most);
+    if (n < s.length()) s.remove(n);
+}
+
 // One line of the list: "NAME | GENRE | URL" or "NAME | URL"
 static bool parseStation(const String &name, const String &b, const String &c, Station &s) {
     String genre = c.length() ? b : String(""), url = c.length() ? c : b;
@@ -107,8 +123,10 @@ static bool parseStation(const String &name, const String &b, const String &c, S
     if (!url.startsWith("http")) return false;
     String n = name;
     n.trim();
-    n.toUpperCase();
-    genre.toUpperCase();
+    upper(n);
+    upper(genre);
+    fitUtf8(n, sizeof(s.name) - 1);
+    fitUtf8(genre, sizeof(s.genre) - 1);
     strlcpy(s.name, n.length() ? n.c_str() : "RADIO", sizeof(s.name));
     strlcpy(s.genre, genre.length() ? genre.c_str() : "RADIO", sizeof(s.genre));
     strlcpy(s.url, url.c_str(), sizeof(s.url));
@@ -117,10 +135,46 @@ static bool parseStation(const String &name, const String &b, const String &c, S
     return true;
 }
 
+// Tidies the station rows: a line saved as "NAME | URL" (before 1.4.0) becomes
+// "NAME |  | URL", and the lines pasted into "Add stations" join the end of the
+// list (a name already there is skipped). Then the paste box is emptied.
+static void tidyStations() {
+    String out, seen = "\n";
+    int kept = 0;
+    bool changed = false;
+    auto add = [&](String name, String genre, String url, bool on) {
+        name.trim(); genre.trim(); url.trim();
+        if (!url.startsWith("http") && genre.startsWith("http")) { url = genre; genre = ""; }
+        String full = name;
+        fitUtf8(name, NAME_BYTES);           // so the page does not cut a Chinese character in two
+        if (name != full) changed = true;
+        upper(name);
+        upper(genre);
+        String low = name;
+        low.toLowerCase();
+        if (!name.length() || !url.startsWith("http") || seen.indexOf("\n" + low + "\n") >= 0 ||
+            kept >= MAX_STATIONS) { changed = true; return; }
+        seen += low + "\n";
+        if (kept++) out += '\n';
+        out += name + " | " + genre + " | " + url + " | " + (on ? "1" : "0");
+    };
+    for (int i = 0, n = settings.lines("stations"); i < n; i++) {
+        String b = settings.line("stations", i, 1), c = settings.line("stations", i, 2);
+        if (b.startsWith("http")) changed = true;
+        add(settings.line("stations", i, 0), b, c, settings.rowOn("stations", i));
+    }
+    for (int i = 0, n = settings.lines("add"); i < n; i++, changed = true)
+        add(settings.line("add", i, 0), settings.line("add", i, 1), settings.line("add", i, 2), true);
+    if (settings.lines("add")) settings.set("add", "");
+    if (changed && kept) settings.set("stations", out);
+}
+
 void loadStations() {
     stationCount = 0;
+    tidyStations();
     int n = settings.lines("stations");
     for (int i = 0; i < n && stationCount < MAX_STATIONS; i++) {
+        if (!settings.rowOn("stations", i)) continue;      // switched off on the page
         if (parseStation(settings.line("stations", i, 0), settings.line("stations", i, 1),
                          settings.line("stations", i, 2), stations[stationCount]))
             stationCount++;
@@ -372,19 +426,35 @@ void update() {
 
 // ── The screen ───────────────────────────────────────────────────────────────
 
-// Song titles come as UTF-8 in any case; the font has capitals and ASCII
+// A song title (UTF-8; RadioStream has already turned GBK or Latin-1 into it) for the
+// screen: ASCII in capitals, accented letters as plain ones, curly quotes and
+// dashes as plain ones, Chinese (and kana) kept if the font has it, else "?".
 void cleanTitle(const char *in, char *out, size_t size) {
     static const char latin1[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTSAAAAAAACEEEEIIIIDNOOOOO/OUUUUYTY";
     size_t n = 0;
-    while (*in && n < size - 1) {
-        uint8_t c = *in++;
-        if (c < 0x80) out[n++] = toupper(c);
-        else if (c == 0xC3 && (uint8_t)*in >= 0x80 && (uint8_t)*in < 0xC0) out[n++] = latin1[(uint8_t)*in++ - 0x80];
-        else if ((c & 0xE0) == 0xC0 && *in) { in++; out[n++] = '?'; }
-        else if ((c & 0xF0) == 0xE0 && in[0] && in[1]) { in += 2; out[n++] = '?'; }
-        else if ((c & 0xF8) == 0xF0 && in[0] && in[1] && in[2]) { in += 3; out[n++] = '?'; }
+    out[0] = 0;
+    while (*in) {
+        const char *from = in;
+        uint32_t c = utf8Next(in);
+        if (c < 0x80) c = toupper(c);
+        else if (c >= 0xC0 && c <= 0xFF) c = latin1[c - 0xC0];
+        else if (c == 0x2018 || c == 0x2019) c = '\'';
+        else if (c == 0x201C || c == 0x201D) c = '"';
+        else if (c == 0x2013 || c == 0x2014) c = '-';
+        else if (c == 0x00B7 || c == 0x30FB) c = '.';
+        else if (!cjkGlyph(c)) c = '?';
+        else {                                // kept as it came: whole, or not at all
+            size_t k = in - from;
+            if (n + k >= size) break;
+            memcpy(out + n, from, k);
+            n += k;
+            out[n] = 0;
+            continue;
+        }
+        if (n + 1 >= size) break;
+        out[n++] = (char)c;
+        out[n] = 0;
     }
-    out[n] = 0;
     while (n && out[n - 1] == ' ') out[--n] = 0;
     if (!strcmp(out, "-")) out[0] = 0;
 }
@@ -399,11 +469,17 @@ void draw() {
     uint32_t now = millis();
     const Station &s = station();
 
-    char raw[128], clock[8] = "--:--", setupLine[40], ip[20] = "";
+    char raw[192], clock[8] = "--:--", date[16] = "", setupLine[40], ip[20] = "";
     radio.title(raw, sizeof(raw));
     cleanTitle(raw, track, sizeof(track));
     struct tm t;
-    if (getLocalTime(&t, 0) && t.tm_year > 120) snprintf(clock, sizeof(clock), "%02d:%02d", t.tm_hour, t.tm_min);
+    if (getLocalTime(&t, 0) && t.tm_year > 120) {       // in the time zone set on the page
+        static const char *days[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+        static const char *months[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+                                       "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+        snprintf(clock, sizeof(clock), "%02d:%02d", t.tm_hour, t.tm_min);
+        snprintf(date, sizeof(date), "%s %d %s", days[t.tm_wday % 7], t.tm_mday, months[t.tm_mon % 12]);
+    }
     bool online = settings.online();
     cleanTitle(settings.message(online ? 2 : 1), setupLine, sizeof(setupLine));
     if (online) strlcpy(ip, WiFi.localIP().toString().c_str(), sizeof(ip));
@@ -427,11 +503,14 @@ void draw() {
     v.nextChannel = channel % stationCount + 1;
     v.volume = volume;
     radio.bands(v.bands);
+    radio.fineBands(v.fine);
     v.wifiBars = wifiBars();
     v.battery = battery;
     v.charging = charging;
     v.lowBattery = battery <= 10 && !charging;
     v.clock = clock;
+    v.date = date;
+    v.ip = online ? ip : "";
     v.setupTop = online ? "SETTINGS PAGE" : "NO WI-FI";
     v.setupBig = online ? ip : "SCAN TO SET UP";
     v.setupLine = setupLine;
@@ -510,17 +589,26 @@ void setup() {
     JogDeck.begin();
     JogDeckApps.begin(settings);  // hold the wheel UP at power-on: update, or install another project
 
-    settings.list("stations", "Stations", DEFAULT_STATIONS,
-                  "One a line: NAME | GENRE | http://stream (or NAME | http://stream). MP3 or AAC "
-                  "over http://; 64 kbit/s AAC plays best. Genres with a colour: JAZZ, ELECTRONIC, LOFI, "
-                  "AMBIENT, SOUL, CLASSICAL, DISCO, COUNTRY, NEWS.");
+    settings.rows("stations", "Stations", "name:upper:48|genre:upper:15|stream:text:199|on:toggle",
+                  DEFAULT_STATIONS, MAX_STATIONS,
+                  "A name for the screen (Chinese works too, up to 16 characters), a genre and a "
+                  "free stream over http:// (https is not "
+                  "supported): MP3 or AAC, 64 kbit/s AAC plays best. Genres with a colour: JAZZ, "
+                  "ELECTRONIC, LOFI, AMBIENT, SOUL, CLASSICAL, DISCO, COUNTRY, NEWS (no song titles). "
+                  "Switch a station off to take it off the dial without losing it. Song titles in "
+                  "Chinese are shown too.");
+    settings.list("add", "Add many stations at once", "",
+                  "Paste one a line: NAME | GENRE | http://stream (or NAME | http://stream). "
+                  "They join the end of the list above when you save.");
     settings.number("channel", "Station to start with", 6, 1, MAX_STATIONS);
     settings.number("volume", "Volume", 40, 0, 100, "Small speakers sound best well below 100.");
     settings.number("bright", "Screen brightness (%)", 100, 10, 100);
-    settings.number("night", "Dim to the night clock after (minutes, 0 = never)", 2, 0, 60);
+    settings.number("night", "Dim to the night clock after (minutes, 0 = never)", 2, 0, 60,
+                    "The night screen: the music as big glowing columns, with the time and the date.");
     settings.number("sleep", "Sleep when paused for (minutes, 0 = never)", 10, 0, 120);
     settings.text("tz", "Time zone", TIME_ZONE,
-                  "A POSIX TZ string: CST-8 (China), GMT0BST,M3.5.0/1,M10.5.0 (UK), "
+                  "For the clock and the date. A POSIX TZ string: CST-8 (China), HKT-8 (Hong Kong), "
+                  "GMT0BST,M3.5.0/1,M10.5.0 (UK), "
                   "EST5EDT,M3.2.0,M11.1.0 (US East), UTC0.");
     settings.load();
     applySettings();
@@ -546,7 +634,7 @@ void loop() {
         charging = JogDeck.charging();
         lastBattery = millis();
     }
-    if (millis() - lastFrame >= FRAME_MS) {
+    if (millis() - lastFrame >= (mode == MODE_NIGHT ? NIGHT_FRAME_MS : FRAME_MS)) {
         lastFrame = millis();
         uint32_t start = micros();
         draw();

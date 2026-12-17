@@ -5,6 +5,7 @@
 // letters blend smoothly, and then turned into RGB565 with a little dither.
 #include "Screen.h"
 #include "Fonts.h"
+#include "Chinese.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,15 +77,17 @@ static void maskPixel(int x, int y, int a) {
     if (y > gy1) gy1 = y;
 }
 
-static void glowFinish(uint32_t color, float sigma, int cx0 = 0, int cx1 = W) {
+// gain > 1 makes it denser: with BLACK, a dark halo that lifts text off what is behind
+static void glowFinish(uint32_t color, float sigma, int cx0 = 0, int cx1 = W, int gain = 1) {
     if (gx1 < 0) return;
     int r = (int)ceilf(sigma * 3);
-    float k[16];
+    if (r > 15) r = 15;
+    float k[32];
     float sum = 0;
     for (int i = -r; i <= r; i++) sum += k[i + r] = expf(-(float)(i * i) / (2 * sigma * sigma));
     for (int i = 0; i <= 2 * r; i++) k[i] /= sum;
 
-    int ki[16];                     // in 1/256
+    int ki[32];                     // in 1/256
     for (int i = 0; i <= 2 * r; i++) ki[i] = (int)lroundf(k[i] * 256);
 
     int x0 = gx0 - r < 0 ? 0 : gx0 - r, x1 = gx1 + r >= W ? W - 1 : gx1 + r;
@@ -106,7 +109,8 @@ static void glowFinish(uint32_t color, float sigma, int cx0 = 0, int cx1 = W) {
                 int yy = y + i;
                 if (yy >= gy0 && yy <= gy1) s += blurRow[yy * W + x] * ki[i + r];
             }
-            blend(x, y, color, s >> 15);
+            int a = (s >> 15) * gain;
+            blend(x, y, color, a > 255 ? 255 : a);
         }
     // Clear what we used
     for (int y = gy0; y <= gy1; y++) memset(mask + y * W + gx0, 0, gx1 - gx0 + 1);
@@ -137,25 +141,65 @@ static const RGlyph *glyphOf(const RFont &f, char ch) {
     return &f.glyphs[at - f.chars];
 }
 
+// Chinese (and the other characters of the Chinese font) are drawn from its
+// 12 px pixels: one for one in the small font, each pixel 2 x 2 in the big one,
+// which matches VT323's own pixels.
+static int cjkScale(const RFont &f) { return &f == &FONT_SMALL ? 1 : 2; }
+
+// How far one character moves the pen; *cjk is its Chinese glyph, if any
+static float advanceOf(const RFont &f, uint32_t c, const uint8_t **cjk, const RGlyph **g) {
+    *cjk = nullptr;
+    *g = nullptr;
+    if (c >= 0x80) {
+        int adv = CJK_W;
+        *cjk = cjkGlyph(c, &adv);
+        if (*cjk) return adv * cjkScale(f);
+    }
+    *g = glyphOf(f, c < 0x80 ? (char)c : '?');
+    return *g ? (*g)->adv16 / 16.0f : 0;
+}
+
+// The width of a line of UTF-8 text
 static float textWidth(const RFont &f, const char *s) {
     float w = 0;
-    for (; *s; s++) {
-        const RGlyph *g = glyphOf(f, *s);
-        if (g) w += g->adv16 / 16.0f;
-    }
+    const uint8_t *cjk;
+    const RGlyph *g;
+    for (uint32_t c; (c = utf8Next(s));) w += advanceOf(f, c, &cjk, &g);
     return w;
 }
 
-// Draw (or, with toMask, put in the glow mask) a line of text. x/top as in the
-// design's CSS; only columns cx0 .. cx1-1 are touched.
+// Draw (or, with toMask, put in the glow mask) a line of UTF-8 text. x/top as
+// in the design's CSS; only columns cx0 .. cx1-1 are touched.
 static void textPass(const RFont &f, float x, int top, const char *s, uint32_t c,
                      int cx0, int cx1, bool toMask) {
-    int base = top + baselineOf(f);
+    int base = top + baselineOf(f), k = cjkScale(f);
     float pen = x;
-    for (; *s; s++) {
-        const RGlyph *g = glyphOf(f, *s);
+    const uint8_t *cjk;
+    const RGlyph *g;
+    for (uint32_t ch; (ch = utf8Next(s));) {
+        float adv = advanceOf(f, ch, &cjk, &g);
+        int gx = (int)lroundf(pen);
+        pen += adv;
+        if (gx >= cx1 || gx + adv * 2 < cx0) continue;          // out of the box
+        if (cjk) {
+            for (int r = 0; r < CJK_H; r++)
+                for (int i = 0; i < CJK_W; i++) {
+                    int bit = r * CJK_W + i;
+                    if (!(cjk[bit >> 3] >> (7 - (bit & 7)) & 1)) continue;
+                    int y0 = base - k * (1 + CJK_UP - r);
+                    for (int dy = 0; dy < k; dy++)
+                        for (int dx = 0; dx < k; dx++) {
+                            int px = gx + i * k + dx;
+                            if (px < cx0 || px >= cx1) continue;
+                            if (toMask) maskPixel(px, y0 + dy, 255);
+                            else        blend(px, y0 + dy, c, 255);
+                        }
+                }
+            continue;
+        }
         if (!g) continue;
-        int gx = (int)lroundf(pen) + g->x, gy = base + g->y;
+        gx += g->x;
+        int gy = base + g->y;
         const uint8_t *bits = f.bits + g->at;
         for (int j = 0; j < g->h; j++)
             for (int i = 0; i < g->w; i++) {
@@ -164,7 +208,6 @@ static void textPass(const RFont &f, float x, int top, const char *s, uint32_t c
                 if (toMask) maskPixel(px, gy + j, a);
                 else        blend(px, gy + j, c, a);
             }
-        pen += g->adv16 / 16.0f;
     }
 }
 
@@ -276,17 +319,171 @@ static void drawApps() {
     text(FONT_SMALL, 6, 56, "PRESS TO OPEN   HOLD TO GO BACK", mix(SETUP, 0.7f));
 }
 
-static void drawNight(const View &v, uint32_t C, uint32_t tk) {
-    rect(0, 0, W, H, BLACK);
-    text(FONT_CLOCK, 6, 2, v.clock, mix(C, 0.32f, BLACK));
-    for (int i = 0; i < 3; i++) {
-        int h = 1 + (int)lroundf(2.5f + 2.5f * sinf(tk * 0.15f + i * 1.1f));
-        for (int k = 0; k < 5; k++)
-            rect(262 + i * 5, 68 - k * 3, 4, 2, k < h ? mix(C, 0.28f, BLACK) : mix(C, 0.08f, BLACK));
+// ── Night ────────────────────────────────────────────────────────────────────
+// The screen dims (the backlight goes down to NIGHT_BRIGHT) and the music takes
+// it over: 35 columns of glowing segments, the full height, in the genre's
+// colour, each with a peak that floats down. The time and the date float over
+// them, with a dark halo so they read at a glance.
+
+#define NIGHT_BARS  35
+#define NIGHT_SEGS  23            // 2 px lit, 1 px gap: 69 px high
+
+static float nightLevel[NIGHT_BARS], nightPeak[NIGHT_BARS];
+static uint32_t nightPeakAt[NIGHT_BARS], nightLast;
+
+// Move the columns towards the sound, gently: up quickly, down slowly
+static void nightFollow(const View &v) {
+    float dt = nightLast && v.ms - nightLast < 500 ? (v.ms - nightLast) / 1000.0f : 0.05f;
+    nightLast = v.ms;
+    float rise = dt / 0.08f, fall = dt * 0.9f, peakFall = dt * 0.35f;
+    if (rise > 1) rise = 1;
+    for (int i = 0; i < NIGHT_BARS; i++) {
+        float at = i * 23.0f / (NIGHT_BARS - 1);               // the 24 bands, spread over 35 columns
+        int b = (int)at;
+        float f = at - b, want = b < 23 ? v.fine[b] * (1 - f) + v.fine[b + 1] * f : v.fine[23];
+        want += (hsh(i, v.ms / 400) - 0.5f) * 0.04f * want;     // a little life between bands
+        float &l = nightLevel[i];
+        l = want > l ? l + (want - l) * rise : (l - fall < want ? want : l - fall);
+        if (l < 0) l = 0;
+        if (l > 1) l = 1;
+        if (l >= nightPeak[i]) { nightPeak[i] = l; nightPeakAt[i] = v.ms; }
+        else if (v.ms - nightPeakAt[i] > 600) nightPeak[i] -= peakFall;   // hang, then drift down
+        if (nightPeak[i] < 0) nightPeak[i] = 0;
     }
-    char ch[4];
-    snprintf(ch, sizeof(ch), "%02d", v.channel);
-    text(FONT_SMALL, 222, 6, ch, mix(C, 0.2f, BLACK));
+}
+
+// The time and the date over a dark halo, as drawn onto the canvas
+static void nightClock(const char *clock, const char *date, uint32_t C) {
+    char hh[3] = {clock[0], clock[1], 0}, mm[3] = {clock[3], clock[4], 0};
+    const int right = 279, timeTop = -2, dateTop = 41;
+    int dateX = right - (int)textWidth(FONT_BIG, date);
+    int mmX = right - 44, colonX = mmX - 17, hhX = colonX - 39;   // a narrow colon
+    glowStart();
+    textPass(FONT_HUGE, hhX, timeTop, hh, 0, 0, W, true);
+    textPass(FONT_HUGE, colonX, timeTop, ":", 0, 0, W, true);
+    textPass(FONT_HUGE, mmX, timeTop, mm, 0, 0, W, true);
+    if (date[0]) textPass(FONT_BIG, dateX, dateTop, date, 0, 0, W, true);
+    glowFinish(BLACK, 2.5f, 0, W, 3);
+    uint32_t tc = mix(C, 0.92f, BLACK), tg = mix(C, 0.4f, BLACK);
+    if (clock[0] == '-') {                       // not set yet: four dashes (the font has none)
+        for (int k = 0; k < 4; k++) rectGlow((k < 2 ? hhX : mmX) + (k & 1) * 22 + 3, 22, 16, 3, tc, tg);
+    } else {
+        text(FONT_HUGE, hhX, timeTop, hh, tc, tg, 1.5f);
+        text(FONT_HUGE, mmX, timeTop, mm, tc, tg, 1.5f);
+    }
+    text(FONT_HUGE, colonX, timeTop, ":", tc, tg, 1.5f);
+    if (date[0]) text(FONT_BIG, dateX, dateTop, date, mix(C, 0.7f, BLACK), mix(C, 0.3f, BLACK), 1.0f);
+}
+
+// The clock changes once a minute, so it is drawn once, as a layer: what it
+// adds (P) and how much it covers (A, 0 - 255), found by drawing it on black
+// and on white. Each frame then only lays the layer over the columns.
+static uint32_t *clockP;
+static uint8_t  *clockA;
+static char      clockKey[48];
+
+static void nightLayer(const char *clock, const char *date, uint32_t C) {
+    char key[48];
+    snprintf(key, sizeof(key), "%s|%s|%06X", clock, date, (unsigned)C);
+    if (!clockP) {
+        clockP = (uint32_t *)malloc(W * H * sizeof(uint32_t));
+        clockA = (uint8_t *)malloc(W * H);
+        if (!clockP || !clockA) return;
+        clockKey[0] = 0;
+    }
+    if (strcmp(key, clockKey)) {
+        strcpy(clockKey, key);
+        rect(0, 0, W, H, BLACK);
+        nightClock(clock, date, C);
+        memcpy(clockP, canvas, W * H * sizeof(uint32_t));
+        rect(0, 0, W, H, WHITE);
+        nightClock(clock, date, C);
+        for (int i = 0; i < W * H; i++) {
+            int g = (canvas[i] >> 8 & 255) - (clockP[i] >> 8 & 255);       // = 255 - A
+            clockA[i] = 255 - (g < 0 ? 0 : g);
+        }
+        rect(0, 0, W, H, BLACK);
+    }
+}
+
+static void drawNight(const View &v, uint32_t C) {
+    const char *clock = v.clock && strlen(v.clock) == 5 ? v.clock : "--:--";
+    const char *date = v.date ? v.date : "";
+    nightLayer(clock, date, C);
+    rect(0, 0, W, H, BLACK);
+    nightFollow(v);
+
+    // The columns: unlit segments stay faintly lit, like VFD glass. Under the
+    // clock (the right ~half) they fade to a third, so the time and date stay calm.
+    // The glow of a column is its own height profile blurred up and down, spread
+    // sideways by a fixed curve: the same Gaussian as glowFinish(), ~8x cheaper.
+    const float sigma = 2.0f;
+    const int r = 6, span = 6 + 2 * r;
+    static float side[span], (*prof)[H];        // prof: on the heap (PSRAM), 10 KB
+    static int ready;
+    if (!prof && !(prof = (float (*)[H])malloc(NIGHT_BARS * H * sizeof(float)))) return;
+    float kern[2 * r + 1], ksum = 0;
+    for (int i = -r; i <= r; i++) ksum += kern[i + r] = expf(-(float)(i * i) / (2 * sigma * sigma));
+    for (int i = 0; i <= 2 * r; i++) kern[i] /= ksum;
+    if (!ready) {                                  // a 6 px column, blurred sideways
+        for (int d = 0; d < span; d++) {
+            side[d] = 0;
+            for (int k = 0; k < 6; k++) {
+                int o = d - r - k;
+                if (o >= -r && o <= r) side[d] += kern[o + r];
+            }
+        }
+        ready = 1;
+    }
+    uint32_t glass = mix(C, 0.06f, BLACK);
+    for (int i = 0; i < NIGHT_BARS; i++) {
+        int x = 3 + i * 8;
+        float under = x < 112 ? 1 : x > 152 ? 0.32f : 1 - 0.68f * (x - 112) / 40.0f;
+        int lit = (int)lroundf(nightLevel[i] * NIGHT_SEGS), peak = (int)lroundf(nightPeak[i] * (NIGHT_SEGS - 1));
+        float m[H] = {0};
+        for (int s = 0; s < NIGHT_SEGS; s++) {
+            int y = 72 - s * 3;
+            float a = 0;
+            uint32_t c = under < 1 ? mix(C, 0.06f * (0.5f + 0.5f * under), BLACK) : glass;
+            if (s < lit) { c = mix(C, (0.22f + 0.5f * s / (NIGHT_SEGS - 1)) * under, BLACK); a = 150; }
+            else if (s == peak && peak > 0) { c = mix(C, 0.9f * under, BLACK); a = 255; }
+            rect(x, y, 6, 2, c);
+            m[y] = m[y + 1] = a * under / 255;
+        }
+        for (int y = 0; y < H; y++) {
+            float sum = 0;
+            for (int j = -r; j <= r; j++)
+                if (y + j >= 0 && y + j < H) sum += m[y + j] * kern[j + r];
+            prof[i][y] = sum;
+        }
+    }
+    uint32_t glow = mix(C, 0.55f, BLACK);
+    for (int x = 0; x < W; x++) {
+        int first = (x - 3 - 5 - r + 7) / 8, last = (x - 3 + r) / 8;      // the columns that reach x
+        if (first < 0) first = 0;
+        if (last >= NIGHT_BARS) last = NIGHT_BARS - 1;
+        for (int y = 0; y < H; y++) {
+            float g = 0;
+            for (int i = first; i <= last; i++) {
+                int d = x - (3 + i * 8) + r;
+                if (d >= 0 && d < span) g += side[d] * prof[i][y];
+            }
+            if (g > 0.004f) blend(x, y, glow, (int)(g * 255));
+        }
+    }
+
+    // The clock layer on top
+    if (!clockP) return;
+    for (int i = 0; i < W * H; i++) {
+        int a = clockA[i];
+        if (!a && !clockP[i]) continue;
+        uint32_t c = canvas[i], p = clockP[i], out = 0;
+        for (int sh = 0; sh <= 16; sh += 8) {
+            int v2 = ((c >> sh) & 255) * (255 - a) / 255 + ((p >> sh) & 255);
+            out |= (uint32_t)(v2 > 255 ? 255 : v2) << sh;
+        }
+        canvas[i] = out;
+    }
 }
 
 void drawScreen(const View &v, uint16_t *px) {
@@ -303,7 +500,7 @@ void drawScreen(const View &v, uint16_t *px) {
     rect(0, 0, W, H, BG);
     if (m == MODE_SETUP) drawSetup(v);
     else if (m == MODE_APPS) drawApps();
-    else if (m == MODE_NIGHT) drawNight(v, C, tk);
+    else if (m == MODE_NIGHT) drawNight(v, C);
     else {
         statusBar(v, C, tk);
 
@@ -322,6 +519,23 @@ void drawScreen(const View &v, uint16_t *px) {
         }
         if (m == MODE_LOW) { snprintf(line, sizeof(line), "LOW BATTERY"); topColor = WARN; }
         text(FONT_SMALL, 6, 4, line, topColor);
+
+        // Beside it, while playing or paused: the date, then the address, 5 s each
+        if (m == MODE_PLAY || m == MODE_PAUSE) {
+            const char *info[2] = {v.date, v.ip};
+            int first = (v.ms / 5000) % 2;
+            float lineEnd = 6 + textWidth(FONT_SMALL, line) + 10, right = 206;
+            for (int k = 0; k < 2; k++) {
+                const char *s = info[(first + k) % 2];
+                if (!s || !*s) continue;
+                if (s == v.date && lineEnd + textWidth(FONT_SMALL, s) > right && strlen(s) > 4)
+                    s += 4;                                   // "17 DEC" when "WED 17 DEC" does not fit
+                float w = textWidth(FONT_SMALL, s);
+                if (lineEnd + w > right) continue;
+                text(FONT_SMALL, right - w, 4, s, mix(C, 0.45f));
+                break;
+            }
+        }
 
         // Bottom: the dial, or the volume steps
         if (m == MODE_VOLUME) {
@@ -422,13 +636,24 @@ void drawScreen(const View &v, uint16_t *px) {
         uint32_t glow = mix(C, 0.6f);
         if (m == MODE_TUNE) {
             float p = v.progress < 0 ? 0 : v.progress > 1 ? 1 : v.progress;
-            const char *noise = "#?/%=+*<>";
-            char out[40];
-            int n = 0;
-            for (; v.name[n] && n < 39; n++) {
-                float r = hsh(n, tk);
-                if (v.name[n] == ' ' || r < p * 1.25f - 0.1f) out[n] = v.name[n];
-                else out[n] = r > 0.85f ? ' ' : noise[(int)(hsh(tk, n) * 9)];
+            // The name comes in letter by letter out of noise; Chinese out of boxy hanzi
+            static const char *noise = "#?/%=+*<>", *boxes[6] = {"口", "田", "回", "目", "日", "品"};
+            char out[160];
+            size_t n = 0;
+            int at = 0;
+            for (const char *q = v.name; *q && n < sizeof(out) - 5; at++) {
+                const char *from = q;
+                uint32_t ch = utf8Next(q);
+                float r = hsh(at, tk);
+                if (ch == ' ' || r < p * 1.25f - 0.1f) {
+                    memcpy(out + n, from, q - from);
+                    n += q - from;
+                } else if (ch >= 0x80) {
+                    memcpy(out + n, boxes[(int)(hsh(tk, at) * 6)], 3);
+                    n += 3;
+                } else {
+                    out[n++] = r > 0.85f ? ' ' : noise[(int)(hsh(tk, at) * 9)];
+                }
             }
             out[n] = 0;
             text(FONT_BIG, 5, 14, v.name, mix(C, 0.22f));
