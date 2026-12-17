@@ -518,23 +518,20 @@ void drawScreen(const View &v, uint16_t *px) {
             topColor = WARN;
         }
         if (m == MODE_LOW) { snprintf(line, sizeof(line), "LOW BATTERY"); topColor = WARN; }
-        text(FONT_SMALL, 6, 4, line, topColor);
 
-        // Beside it, while playing or paused: the date, then the address, 5 s each
-        if (m == MODE_PLAY || m == MODE_PAUSE) {
-            const char *info[2] = {v.date, v.ip};
-            int first = (v.ms / 5000) % 2;
+        // Beside it, while playing or paused, 5 s each: the address on the Wi-Fi (the genre
+        // makes room for it), then the date. Without Wi-Fi only the date.
+        bool infoLine = m == MODE_PLAY || m == MODE_PAUSE;
+        bool showIp = infoLine && v.ip && *v.ip && (!v.date || !*v.date || (v.ms / 5000) % 2 == 0);
+        if (showIp && m == MODE_PLAY) snprintf(line, sizeof(line), "CH %02d/%02d", v.channel, v.channels);
+        text(FONT_SMALL, 6, 4, line, topColor);
+        if (infoLine) {
+            const char *s = showIp ? v.ip : v.date;
             float lineEnd = 6 + textWidth(FONT_SMALL, line) + 10, right = 206;
-            for (int k = 0; k < 2; k++) {
-                const char *s = info[(first + k) % 2];
-                if (!s || !*s) continue;
-                if (s == v.date && lineEnd + textWidth(FONT_SMALL, s) > right && strlen(s) > 4)
-                    s += 4;                                   // "17 DEC" when "WED 17 DEC" does not fit
-                float w = textWidth(FONT_SMALL, s);
-                if (lineEnd + w > right) continue;
-                text(FONT_SMALL, right - w, 4, s, mix(C, 0.45f));
-                break;
-            }
+            if (s && *s && !showIp && lineEnd + textWidth(FONT_SMALL, s) > right && strlen(s) > 4)
+                s += 4;                                       // "17 DEC" when "WED 17 DEC" does not fit
+            if (s && *s && lineEnd + textWidth(FONT_SMALL, s) <= right)
+                text(FONT_SMALL, right - textWidth(FONT_SMALL, s), 4, s, mix(C, 0.45f));
         }
 
         // Bottom: the dial, or the volume steps

@@ -14,7 +14,7 @@
 
 ## What it is
 
-A little internet radio. Push the wheel and a pointer slides along the dial to the next station, with static between stations that fades into the music. The station name glows like a valve display, and the whole screen takes the colour of the station's genre. It comes with 12 free stations; change them on your phone. Station names and song titles in Chinese are shown too. Left alone at night, the music fills the screen as big glowing columns under the time and the date. You need a small speaker in the SPEAKER connector.
+A little internet radio. Push the wheel and a pointer slides along the dial to the next station, with static between stations that fades into the music. The station name glows like a valve display, and the whole screen takes the colour of the station's genre. It comes with 12 free stations; change them on your phone. HLS links (`.m3u8`), the way the stations of mainland China send, play too. Station names and song titles in Chinese are shown too. Left alone at night, the music fills the screen as big glowing columns under the time and the date. You need a small speaker in the SPEAKER connector.
 
 ## Install
 
@@ -43,7 +43,9 @@ Where things are in Radio:
 - Stations.h: the 12 default stations (DEFAULT_STATIONS), MAX_STATIONS 30, the genre colours (genreColor)
 - RadioStream.h, RadioStream.cpp: playing a station: an http:// stream read into PSRAM in one task, decoded
   in another (Helix MP3 from the ESP32 core, Helix AAC from ESP8266Audio) and sent to JogDeck.speaker.write();
-  song titles (ICY metadata), the static between stations, the 12-band spectrum
+  song titles (ICY metadata), the static between stations, the 12-band spectrum; HLS stations (playHls)
+- Hls.h, Hls.cpp: HLS (.m3u8): the playlist, which piece comes next, links made whole, and the MPEG-TS
+  demuxer that takes the AAC or MP3 out of each piece. Plain C++, no Arduino; tools/hls_test.cpp tests it
 - Screen.h, Screen.cpp: every screen in the "Phosphor" look: the glow, the dial and pointer slide, the
   spectrum, the status bar, volume, setup and the night screen (24-band spectrum, time, date). Plain C++,
   no Arduino
@@ -104,7 +106,7 @@ On your home Wi-Fi the page is at `http://jogdeck.local`, or at the number shown
 
 | Field | What it does | Default |
 |---|---|---|
-| Stations | a list, one card per station: name (Chinese works too, up to 16 characters), genre and a stream over http:// (not https), up to 30; move, switch off, delete or add. MP3 or AAC; 64 kbit/s AAC plays best. Genres with their own colour: JAZZ, ELECTRONIC, LOFI, AMBIENT, SOUL, CLASSICAL, DISCO, COUNTRY, NEWS; any other genre gets one of these colours | 12 stations |
+| Stations | a list, one card per station: name (Chinese works too, up to 16 characters), genre and a stream over http:// (not https), up to 30; move, switch off, delete or add. MP3 or AAC; 64 kbit/s AAC plays best. http:// HLS links (`.m3u8`) work too. Genres with their own colour: JAZZ, ELECTRONIC, LOFI, AMBIENT, SOUL, CLASSICAL, DISCO, COUNTRY, NEWS; any other genre gets one of these colours | 12 stations |
 | Add many stations at once | paste lines `NAME \| GENRE \| http://stream` (or `NAME \| http://stream`); they join the end of the list when you save | empty |
 | Station to start with | 1 to 30. The wheel changes it as you tune | 6 |
 | Volume | 0 to 100. Small speakers sound best well below 100. The wheel changes it too | 40 |
@@ -112,6 +114,15 @@ On your home Wi-Fi the page is at `http://jogdeck.local`, or at the number shown
 | Dim to the night clock after (minutes, 0 = never) | 0 to 60; the night screen shows the music, the time and the date | 2 |
 | Sleep when paused for (minutes, 0 = never) | 0 to 120 | 10 |
 | Time zone | a POSIX TZ string for the clock and the date: `CST-8` (China), `HKT-8` (Hong Kong), `GMT0BST,M3.5.0/1,M10.5.0` (UK), `EST5EDT,M3.2.0,M11.1.0` (US East) | `UTC0` |
+
+**HLS stations.** A stream address may be an http:// `.m3u8` playlist: the official stations of mainland China send only this way. For example, on the page's "Add many stations at once":
+
+```text
+中国之声 | NEWS | http://ngcdn001.cnr.cn/live/zgzs/index.m3u8
+音乐之声 | MUSIC | http://ngcdn001.cnr.cn/live/yyzs/index.m3u8
+```
+
+How it works: the playlist lists the newest few pieces of the programme, 3 to 10 seconds each, and grows as the station goes on. Radio starts three pieces from the newest, downloads the pieces one after another into the same 1 MB buffer as any stream, and loads the playlist again every half piece, so each piece is played once, in order, with no gap; if a piece does not come it tries once more, then goes on to the next one. A piece in MPEG-TS has its AAC or MP3 taken out (the demuxer in `Hls.cpp`); plain MP3 or AAC pieces go straight in. A master playlist (a list of streams) plays its smallest sound-only stream. Most of them send no song titles (a title in the playlist is shown). Many send 200 to 320 kbit/s, so they want good Wi-Fi and a server not too far away; a station that stops sending pieces shows NO SIGNAL and skips on. Encrypted and fMP4 (`.m4s`) streams are not supported.
 
 ## Build it yourself
 
@@ -137,6 +148,8 @@ arduino-cli compile --upload -p <port> -b esp32:esp32:esp32s3:FlashSize=16M,PSRA
 A build flag `-DTIME_ZONE=\"CST-8\"` sets the time zone the page starts with.
 
 **Fonts.** `Fonts.h` is made by `tools/make_fonts.py` (needs `pip install pillow`): `python3 tools/make_fonts.py VT323.ttf Silkscreen.ttf > Fonts.h`. `ChineseData.h` is made by `tools/make_chinese.py` from [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 12px (the "12px proportional bdf" release) and, for a few rare characters, Noto Sans SC (fonts.google.com): `python3 tools/make_chinese.py fusion-pixel-12px-proportional-zh_hans.bdf fusion-pixel-12px-proportional-zh_hk.bdf NotoSansSC.ttf > ChineseData.h`. It adds about 280 KB to the program.
+
+**Testing the HLS code on a computer.** `c++ -std=c++17 -O2 tools/hls_test.cpp Hls.cpp -o /tmp/hls_test`, then `/tmp/hls_test unit` (made-up playlists and data), or `/tmp/hls_test live 120 /tmp/hls http://ngcdn001.cnr.cn/live/yyzs/index.m3u8` (plays the real station for 2 minutes, like JogDeck, and writes the sound to `/tmp/hls-1.aac`; check it with `ffmpeg -v error -i /tmp/hls-1.aac -f null -`). With `-DHELIX` and the Helix sources of ESP8266Audio it also decodes the sound with the radio's own decoders (see the top of the file).
 
 **Pictures of the screens on a computer.** `c++ -std=c++17 -O2 tools/preview.cpp Screen.cpp Chinese.cpp -o /tmp/radio_preview && /tmp/radio_preview /tmp/` writes each screen as a .ppm, drawn by the same code as on JogDeck.
 

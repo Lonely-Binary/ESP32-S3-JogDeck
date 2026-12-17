@@ -4,7 +4,8 @@
 // Library: Lonely Binary JogDeck
 //
 // You need a small speaker in the SPEAKER connector, and Wi-Fi. It plays MP3
-// and AAC streams; AAC uses the Helix decoder of the ESP8266Audio library
+// and AAC streams, and HLS stations (.m3u8 links, as the stations of mainland
+// China send); AAC uses the Helix decoder of the ESP8266Audio library
 // (install it from the Library Manager).
 //   UP / DOWN   next / previous station: the pointer slides along the dial
 //   press in    pause, play
@@ -30,7 +31,7 @@
 //   t 7       go to station 7                        stat    how it is going
 //   shot      the screen, as 284 x 76 RGB565 bytes after a line "SHOT 284 76"
 
-#define APP_VERSION "1.4.0"   // what changed: CHANGELOG.md
+#define APP_VERSION "1.5.0"   // what changed: CHANGELOG.md
 #include <LonelyBinaryJogDeck.h>
 #include <JogDeckApps.h>
 #include <JogDeckSettings.h>
@@ -593,12 +594,14 @@ void setup() {
                   DEFAULT_STATIONS, MAX_STATIONS,
                   "A name for the screen (Chinese works too, up to 16 characters), a genre and a "
                   "free stream over http:// (https is not "
-                  "supported): MP3 or AAC, 64 kbit/s AAC plays best. Genres with a colour: JAZZ, "
+                  "supported): MP3 or AAC, 64 kbit/s AAC plays best. http:// HLS links (.m3u8) "
+                  "work too. Genres with a colour: JAZZ, "
                   "ELECTRONIC, LOFI, AMBIENT, SOUL, CLASSICAL, DISCO, COUNTRY, NEWS (no song titles). "
                   "Switch a station off to take it off the dial without losing it. Song titles in "
                   "Chinese are shown too.");
     settings.list("add", "Add many stations at once", "",
-                  "Paste one a line: NAME | GENRE | http://stream (or NAME | http://stream). "
+                  "Paste one a line: NAME | GENRE | http://stream (or NAME | http://stream); "
+                  "a stream may be an HLS link (.m3u8). "
                   "They join the end of the list above when you save.");
     settings.number("channel", "Station to start with", 6, 1, MAX_STATIONS);
     settings.number("volume", "Volume", 40, 0, 100, "Small speakers sound best well below 100.");

@@ -2,6 +2,13 @@
 
 What changed in each version of Radio, newest first. The version is also in `Radio.ino` (`APP_VERSION`) and at the foot of the phone settings page.
 
+## 1.5.0 · 2026-12-17
+
+- HLS stations play: a station's address may be an http:// .m3u8 playlist, the way the official stations of mainland China send (CNR 中国之声 and 音乐之声, CRI, Henan, Shanghai and many more). Radio fetches the playlist, starts three pieces from the newest, downloads the pieces in order and loads the playlist again as it grows, every piece once, with no gap. Pieces in MPEG-TS (AAC or MP3 inside) and plain MP3 or AAC pieces both play; a master playlist plays its smallest sound-only stream. A station that stops sending pieces shows NO SIGNAL and skips on, as any other.
+- The stream buffer is 1 MB now (in PSRAM), so the pieces of an HLS station, which come in bursts of 3 to 10 seconds, play without breaks.
+- A redirect to a relative address is followed now too.
+- The top line shows the JogDeck's address on your Wi-Fi and the date in turn, 5 seconds each, while it plays (the genre steps aside for the address, which did not fit beside it before); without Wi-Fi only the date.
+
 ## 1.4.0 · 2026-12-17
 
 - The stations on the phone settings page are a list now, one card per station: name, genre and stream address in their own boxes, move a station up or down, switch it off the dial without losing it, delete it, or add one.
