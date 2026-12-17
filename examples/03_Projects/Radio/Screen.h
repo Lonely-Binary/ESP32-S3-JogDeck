@@ -17,7 +17,7 @@ enum Mode {
     MODE_FAIL,       // the station did not answer; skipping soon
     MODE_VOLUME,     // volume
     MODE_LOW,        // playing, with a low battery
-    MODE_NIGHT,      // nobody has touched it for a while
+    MODE_NIGHT,      // nobody has touched it for a while: the night screen
     MODE_SETUP,      // no Wi-Fi: scan the code to set it up
     MODE_APPS,       // APPS (hold on the settings address): press to update or install
 };
@@ -28,10 +28,10 @@ struct View {
     // The station
     int         channel;          // 1 - channels
     int         channels;         // how many stations are on the dial
-    const char *name;             // "NIGHT OWL JAZZ"
+    const char *name;             // "NIGHT OWL JAZZ"; UTF-8, Chinese is drawn too
     const char *genre;            // "JAZZ"
     uint32_t    color;            // 0xRRGGBB, the colour of the genre
-    const char *track;            // "" when the station sends none
+    const char *track;            // "" when the station sends none; UTF-8
     // Tuning
     float       cursorFrom;       // pixel the pointer left from
     int         direction;        // +1 next, -1 previous
@@ -45,12 +45,15 @@ struct View {
     // Sound
     int         volume;           // 0 - 100
     float       bands[12];        // 0 - 8, the spectrum
+    float       fine[24];         // 0 - 1, a finer spectrum, for the night screen
     // Status
     int         wifiBars;         // 0 - 4
     int         battery;          // percent
     bool        charging;
     bool        lowBattery;
     const char *clock;            // "21:47" or "--:--"
+    const char *date;             // "WED 17 DEC", or "" before the clock is set
+    const char *ip;               // "192.168.1.20", or "" without Wi-Fi
     // Setup: the code itself is drawn by JogDeckSettings, over the white box
     const char *setupTop;         // "NO WI-FI"
     const char *setupBig;         // "SCAN TO SET UP", or the address

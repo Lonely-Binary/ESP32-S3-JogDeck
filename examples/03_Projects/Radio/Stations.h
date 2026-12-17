@@ -1,7 +1,8 @@
 // The stations on the dial.
 //
 // These are the ones it starts with. Change them on the settings page
-// (http://jogdeck.local), one station a line:
+// (http://jogdeck.local), one card per station, or paste many at once in the
+// "Add many stations at once" box, one a line:
 //
 //     NAME | GENRE | http://stream...
 //     NAME | http://stream...                  (no genre)
@@ -12,6 +13,10 @@
 // MP3 and arrives without breaks even from a server far away, where an ESP32
 // receives not much more than 100 kbit/s.
 //
+// Names (and song titles) may be in Chinese: the screen has a font with every
+// GB2312 character and the common Traditional ones. A name is up to 48 bytes:
+// 48 letters, or 16 Chinese characters (3 bytes each in UTF-8).
+//
 // The genre picks the colour: JAZZ, ELECTRONIC, LOFI, AMBIENT, SOUL,
 // CLASSICAL, DISCO, COUNTRY or NEWS (song titles are not shown for NEWS).
 // Any other genre gets one of these colours, always the same for one name.
@@ -20,6 +25,7 @@
 #include <string.h>
 
 #define MAX_STATIONS 30
+#define NAME_BYTES   48      // a name: 48 bytes, e.g. 48 letters or 16 Chinese characters
 
 static const char DEFAULT_STATIONS[] =
     "ORBIT LOUNGE | ELECTRONIC | http://ice1.somafm.com/beatblender-64-aac\n"
@@ -36,7 +42,7 @@ static const char DEFAULT_STATIONS[] =
     "THE LONG ROAD | COUNTRY | http://ice1.somafm.com/bootliquor-64-aac";
 
 struct Station {
-    char     name[25];       // on the screen, in capitals
+    char     name[NAME_BYTES + 1];   // on the screen, in capitals; UTF-8
     char     genre[16];
     uint32_t color;          // the colour of the genre
     char     url[200];

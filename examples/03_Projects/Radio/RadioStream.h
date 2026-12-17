@@ -2,7 +2,7 @@
 //
 // Two background tasks do the work, so loop() only has to draw:
 //   - the network task reads the http:// stream into a buffer in PSRAM and
-//     picks the song titles out of it (the "ICY" metadata);
+//     picks the song titles out of it (the "ICY" metadata, in UTF-8 or GBK);
 //   - the sound task decodes the MP3 (with the Helix decoder that comes with
 //     the ESP32 board package) and hands the samples to JogDeck.speaker.write().
 // Between stations it plays radio static, which fades into the music.
@@ -28,8 +28,9 @@ class RadioStream {
 
     State state() const { return _state; }
     int   buffered() const;              // 0 - 100 of what is needed to start
-    void  title(char *out, size_t size); // the song, or "" if none came yet
+    void  title(char *out, size_t size); // the song in UTF-8 (sent as UTF-8 or GBK), or ""
     void  bands(float out[12]);          // the spectrum now, 0 - 8 each
+    void  fineBands(float out[24]);      // a finer one, 0 - 1 each, for the night screen
     // For the Serial Monitor: bytes in the buffer, bytes received, times it ran dry
     uint32_t fill() const { return _head - _tail; }
     uint32_t received() const { return _received; }
@@ -51,8 +52,9 @@ class RadioStream {
     volatile bool     _paused = false;
     volatile float    _hiss = 0;
     char              _url[256] = "";
-    char              _title[128] = "";
+    char              _title[192] = "";
     float             _bands[12] = {0};
+    float             _fine[24] = {0};
 
     SemaphoreHandle_t _lock = nullptr;   // for the buffer, the url and the title
     uint8_t          *_ring = nullptr;

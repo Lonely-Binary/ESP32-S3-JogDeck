@@ -2,6 +2,14 @@
 
 What changed in each version of Radio, newest first. The version is also in `Radio.ino` (`APP_VERSION`) and at the foot of the phone settings page.
 
+## 1.4.0 · 2026-12-17
+
+- The stations on the phone settings page are a list now, one card per station: name, genre and stream address in their own boxes, move a station up or down, switch it off the dial without losing it, delete it, or add one.
+- A new box takes many stations at once: paste lines of NAME | GENRE | http://stream and they join the end of the list when you save.
+- A new night screen: left alone while it plays, the music fills the screen as tall glowing columns in the station's colour, with peaks that float down, and the time and the date (WED 17 DEC) are shown big on the right. It draws 20 times a second, calmly, at the night brightness.
+- While it plays, the top line also shows the date and the JogDeck's address on your Wi-Fi, in turn every 5 seconds.
+- Chinese: station names and song titles in Chinese are shown, Simplified and Traditional (every GB2312 character, and the common ones of Hong Kong and Taiwan), in a 12 px pixel font, doubled for station names. Song titles sent in GBK are understood as well as UTF-8, and accented titles sent in Latin-1 now show their letters instead of "?". A station name holds up to 48 bytes now: 16 Chinese characters.
+
 ## 1.3.0 · 2026-12-15
 
 - APPS in the menu: update this program, or install another, over Wi-Fi. Hold on the settings address to reach it.
