@@ -55,7 +55,7 @@ void loop() {
   if (e == JOG_UP)     { /* pushed up (repeats while held) */ }
   if (e == JOG_DOWN)   { /* pushed down (repeats while held) */ }
   if (e == JOG_CENTER) { /* pressed in and let go */ }
-  if (e == JOG_HOLD)   { /* pressed in and held 0.6 s (no JOG_CENTER follows) */ }
+  if (e == JOG_HOLD)   { /* pressed in and held 0.6 s (no JOG_CENTER follows); see rule 5 */ }
 
   JogDeck.display.fillScreen(LB_BLACK);  // draw into memory...
   JogDeck.display.setTextColor(LB_WHITE);
@@ -91,6 +91,8 @@ void loop() {
   (DOWN cannot). Waking **restarts the sketch from setup()**; keep values in `RTC_DATA_ATTR` variables or
   `Preferences`. `JogDeck.wokeBy()` says why: `WOKE_NOT`, `WOKE_UP`, `WOKE_CENTER`, `WOKE_TIMER`.
   Typical: `if (JogDeck.idle() > 120000) JogDeck.sleep();`
+- **Power off**: `JogDeck.powerOff()` (a goodbye, then off until IN is pressed, which restarts the sketch;
+  UP does not wake it) or `JogDeck.autoOff(minutes)` once in `setup()` (off after that long untouched).
 
 ### Wi-Fi: always through JogDeckSettings
 
@@ -137,7 +139,10 @@ Fields: `text(key,label,default,help)`, `secret(key,label,help)` (passwords, API
    a small state machine. Call `JogDeck.jog()` exactly once per loop.
 4. Design for 284 x 76: one line of big text, or two or three lines of small text. Measure with `textWidth()`.
 5. Use all three wheel actions sensibly: UP/DOWN to change or move, press to choose or start, hold for a menu or
-   back. Say in the answer what each one does.
+   back. Say in the answer what each one does. With JogDeckSettings or JogDeckApps in the program, holding IN for
+   3 s opens the library's settings menu (Wi-Fi, settings, Apps) and `JOG_HOLD` comes when the wheel is let go;
+   the menu draws over the program and puts its screen back by itself, so add no code for it and no 3 s hold of
+   your own.
 6. Wi-Fi only through JogDeckSettings, never a password in the code. Save scores and settings with `Preferences`.
 7. If it runs on battery, sleep after a few idle minutes.
 8. After the code, tell the person how to flash it: the libraries, the board settings table above, plug a
@@ -212,7 +217,7 @@ https://github.com/Lonely-Binary/ESP32-S3-JogDeck/blob/main/docs/hardware.md#plu
 |---|---|
 | `JOG_UP`, `JOG_DOWN` | pushed. While held: again after 400 ms, then every 120 ms |
 | `JOG_CENTER` | pressed in and let go before 600 ms |
-| `JOG_HOLD` | pressed in for 600 ms (once; the release after it gives no `JOG_CENTER`) |
+| `JOG_HOLD` | pressed in for 600 ms (once; the release after it gives no `JOG_CENTER`). With the settings menu (below): when it is let go, between 0.6 and 3 s |
 | `JOG_NONE` | nothing new |
 
 Debounced (20 ms). After `begin()` (and after waking) the wheel is ignored until it has been let go once, so the
@@ -221,6 +226,18 @@ press that woke the board is not taken as a command. `held(JOG_UP / JOG_DOWN / J
 `jog()`. `idle()` is milliseconds since any contact was touched; `stayAwake()` restarts that count (e.g. while
 music plays). For a quick "press to confirm, hold for menu" use `JOG_CENTER` and `JOG_HOLD`; for a held-down
 action use `held(JOG_CENTER)`.
+
+**Settings menu.** In a program with `JogDeckSettings` or `JogDeckApps`, holding IN for 3 s opens the library's
+settings menu: from 0.6 s a ring fills on the right of the screen; let go before it is full and the program gets
+`JOG_HOLD` (so `JOG_HOLD` comes on release there). The menu has Wi-Fi (switch, join nearby, type a password with
+the wheel, forget), Brightness / Volume / Time zone when the program has fields with the key `bright`, `volume`,
+`tz` or `zone`, the program's own settings (number, toggle, choice and time are set on JogDeck; the other kinds
+show the page's QR code), Apps, About, Power off and Reset. While it is open `jog()` does not return; when it closes the
+program's screen, font and text colours are put back and `settings.changed()` / `onChange` report what was
+saved. So a program needs no code for it. `settings.openMenu()` opens it from a menu item;
+`JogDeck.menuPause()` / `menuResume()` keep a long press for the program (a game); `JogDeck.menuClosed()` is true
+once after it closed. On Serial, `~menu` opens it and `~u` `~d` `~c` `~h` move the wheel (for testing);
+`~off` powers off.
 
 ### Speaker
 
@@ -241,6 +258,13 @@ or stereo, 8000 to 48000 Hz. `write(samples, count, rate)` plays raw 16-bit mono
   sketch restarts at `setup()`; `JogDeck.wokeBy()` and `JogDeck.sleptSeconds()` tell what happened. Use
   `RTC_DATA_ATTR int x;` for values that survive sleep, `Preferences` for values that survive power-off.
   The board has no power switch, so a program meant for battery use should sleep after 1 to 5 idle minutes.
+- `powerOff()` is the "switch off": a short goodbye on the screen, the light fades, sound, LED, Wi-Fi and the
+  screen go off, it waits until the wheel is let go, then deep sleep until IN is pressed (UP and DOWN do not wake
+  it). The press restarts the sketch; `JogDeck.wokeFromPowerOff()` is then true. It does not return.
+  `autoOff(minutes)` powers off after that many minutes without a touch (checked in `jog()`; 0, the default, never);
+  `onPowerOff(fn)` runs `fn` first (save state there). Programs with the settings menu have it as "Power off".
+- The press that wakes the board (from `sleep()` or `powerOff()`) is ignored by `jog()` and `held()` until it is
+  let go.
 
 ### JogDeckSettings: Wi-Fi and the settings page
 
@@ -265,6 +289,7 @@ Declare fields in `setup()` before `begin()` (or `load()`), at most 16.
 - `loop()` every loop. `changed()` is true once after the page saved; or `onChange(fn)`.
 - `online()`, `setupOpen()`, `wifiName()`, `address()`, `apName()`, `end()` (Wi-Fi off), `forgetWifi()`.
 - `showAddress()`: a whole "Settings" menu item in one call (shows the address and QR code until the wheel moves).
+  `openMenu()`: the settings menu on JogDeck (also opened by holding the wheel IN for 3 s, see Jog switch).
 - `screenChanged()` / `drawScreen()`: the ready-made setup screen; or `drawQr(x, y)` and `message(1..3)` to draw
   your own.
 - Holding the wheel IN while JogDeck starts also opens setup. Up to 5 Wi-Fi networks are kept and shared by all
