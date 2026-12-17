@@ -13,6 +13,15 @@
 // MP3 and arrives without breaks even from a server far away, where an ESP32
 // receives not much more than 100 kbit/s.
 //
+// HLS links work too: an http:// address of a .m3u8 playlist, the way the
+// stations of mainland China send (CNR, CRI and the provinces), e.g.
+//
+//     音乐之声 | MUSIC | http://ngcdn001.cnr.cn/live/yyzs/index.m3u8
+//
+// Its pieces may be MPEG-TS (with AAC or MP3 inside), or plain MP3 or AAC.
+// Many of these send 200 - 320 kbit/s, so they need good Wi-Fi and a server
+// not too far away.
+//
 // Names (and song titles) may be in Chinese: the screen has a font with every
 // GB2312 character and the common Traditional ones. A name is up to 48 bytes:
 // 48 letters, or 16 Chinese characters (3 bytes each in UTF-8).

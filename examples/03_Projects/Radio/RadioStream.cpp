@@ -2,23 +2,30 @@
 #include <WiFi.h>
 #include <LonelyBinaryJogDeck.h>
 #include <math.h>
+#include <new>
 #include "Chinese.h"
 #include "mp3dec.h"            // the Helix MP3 decoder, part of the ESP32 board package
 #include <ESP8266Audio.h>          // for its Helix AAC decoder (library ESP8266Audio)
 #include "libhelix-aac/aacdec.h"
 
-#define RING_SIZE    (512 * 1024)     // ~32 s of a 128 kbit/s station, in PSRAM
+#define RING_SIZE    (1024 * 1024)    // ~64 s of a 128 kbit/s station, in PSRAM
 #define START_S      4                // seconds of sound in hand before it starts
+#define HLS_START_S  6                // ... for an HLS station, which comes in pieces
+#define HLS_TRIES    4                // HLS: this many failures in a row and it is gone
 #define SILENT_MS    8000             // no data for this long: the station is gone
 #define FADE_MS      600              // static -> music
+
+static uint8_t netChunk[4096];        // what the network task has just read
 
 // ── What loop() calls ────────────────────────────────────────────────────────
 
 bool RadioStream::begin() {
     _lock = xSemaphoreCreateMutex();
     _ring = (uint8_t *)ps_malloc(RING_SIZE);
-    if (!_lock || !_ring) return false;
-    xTaskCreatePinnedToCore(netTask, "radio_net", 12288, this, 4, nullptr, 0);
+    void *hls = ps_malloc(sizeof(HlsPlaylist));        // ~8 KB, kept for good
+    if (!_lock || !_ring || !hls) return false;
+    _hls = new (hls) HlsPlaylist();
+    xTaskCreatePinnedToCore(netTask, "radio_net", 16384, this, 4, nullptr, 0);
     xTaskCreatePinnedToCore(soundTask, "radio_sound", 16384, this, 5, nullptr, 0);
     return true;
 }
@@ -97,11 +104,14 @@ static bool readLine(WiFiClient &c, char *line, size_t size, uint32_t until) {
 }
 
 // Open the stream, following redirects. Leaves the client at the first byte of
-// sound. Returns false if it cannot be played.
-bool RadioStream::connect(const char *start, WiFiClient &client, uint32_t &metaint, uint32_t &bitrate, bool &aac) {
-    char url[256], line[300];
-    strlcpy(url, start, sizeof(url));
+// sound (or of the HLS playlist). Returns false if it cannot be played.
+// station: the station's own address (ask for song titles, check what it sends);
+// else an HLS playlist or segment.
+bool RadioStream::connect(const char *start, WiFiClient &client, Reply &r, bool station) {
+    char line[300];
+    strlcpy(r.url, start, sizeof(r.url));
     for (int hop = 0; hop < 5; hop++) {
+        const char *url = r.url;
         if (strncmp(url, "http://", 7) != 0) {
             Serial.printf("Radio: only http:// streams work here: %s\n", url);
             return false;
@@ -123,41 +133,56 @@ bool RadioStream::connect(const char *start, WiFiClient &client, uint32_t &metai
             return false;
         }
         // HTTP/1.0: no chunked replies, and the shoutcast servers like it best
-        client.printf("GET %s HTTP/1.0\r\nHost: %s\r\nIcy-MetaData: 1\r\n"
-                      "User-Agent: JogDeck-Radio/1.0\r\nAccept: */*\r\n\r\n", path, host);
+        client.printf("GET %s HTTP/1.0\r\nHost: %s\r\n%s"
+                      "User-Agent: JogDeck-Radio/1.0\r\nAccept: */*\r\n\r\n",
+                      path, host, station ? "Icy-MetaData: 1\r\n" : "");
 
         uint32_t until = millis() + 6000;
         if (!readLine(client, line, sizeof(line), until)) return false;
         const char *sp = strchr(line, ' ');
         int status = sp ? atoi(sp + 1) : 0;
-        char location[256] = "";
-        bool mp3 = true;
-        aac = false;
-        metaint = 0;
-        bitrate = 0;
+        char location[HLS_URL_BYTES] = "";
+        bool mp3 = true, audio = false;
+        r.aac = r.hls = false;
+        r.metaint = r.bitrate = 0;
+        r.length = -1;
         while (readLine(client, line, sizeof(line), until) && line[0]) {
             char *colon2 = strchr(line, ':');
             if (!colon2) continue;
             *colon2 = 0;
-            const char *value = colon2 + 1;
+            char *value = colon2 + 1;
             while (*value == ' ') value++;
             if (!strcasecmp(line, "location")) strlcpy(location, value, sizeof(location));
-            if (!strcasecmp(line, "icy-metaint")) metaint = atoi(value);
-            if (!strcasecmp(line, "icy-br")) bitrate = atoi(value);
+            if (!strcasecmp(line, "icy-metaint")) r.metaint = atoi(value);
+            if (!strcasecmp(line, "icy-br")) r.bitrate = atoi(value);
+            if (!strcasecmp(line, "content-length")) r.length = atol(value);
             if (!strcasecmp(line, "content-type")) {
-                aac = strstr(value, "aac") != nullptr;           // audio/aac, audio/aacp, audio/x-aac
-                mp3 = aac || strstr(value, "mpeg") || strstr(value, "mp3");
+                for (char *c = value; *c; c++) *c = tolower(*c);
+                r.hls = strstr(value, "mpegurl") != nullptr;     // application/vnd.apple.mpegurl ...
+                r.aac = strstr(value, "aac") != nullptr;           // audio/aac, audio/aacp, audio/x-aac
+                mp3 = !r.hls && (r.aac || strstr(value, "mpeg") || strstr(value, "mp3"));
+                audio = mp3;
             }
         }
         if (status >= 300 && status < 400 && location[0]) {
-            strlcpy(url, location, sizeof(url));
+            char next[HLS_URL_BYTES];                          // the new address may be relative
+            if (!hlsResolve(r.url, location, next, sizeof(next))) return false;
+            strlcpy(r.url, next, sizeof(r.url));
             continue;
         }
         if (status != 200) {
             Serial.printf("Radio: %s said %d\n", host, status);
             return false;
         }
-        if (!mp3) {
+        if (!station) return true;
+        // HLS: said by the type, or the address (.m3u8), or the first line (#EXTM3U)
+        if (!r.hls && !audio) r.hls = hlsIsPlaylist(r.url, nullptr);
+        if (!r.hls) {
+            uint32_t wait = millis() + 5000;
+            while (!client.available() && client.connected() && (int32_t)(wait - millis()) > 0) delay(5);
+            r.hls = client.peek() == '#';
+        }
+        if (!r.hls && !mp3) {
             Serial.println("Radio: this station sends neither MP3 nor AAC");
             return false;
         }
@@ -196,9 +221,40 @@ void RadioStream::readMeta(WiFiClient &client) {
     xSemaphoreGive(_lock);
 }
 
+// A new stream in the buffer: empty it, and say how much to gather before playing
+void RadioStream::newStream(uint32_t gen, bool aac, uint32_t kbit, uint32_t seconds) {
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    if (gen == _gen) {
+        _head = _tail = 0;
+        _ringGen = gen;
+        _stream = _stream + 1;
+        _aac = aac;
+        _needed = (kbit ? kbit : 128) * 1000 / 8 * seconds;
+        if (_needed > 256 * 1024) _needed = 256 * 1024;
+        if (_state != PLAYING) _state = BUFFERING;
+    }
+    xSemaphoreGive(_lock);
+}
+
+// Sound into the buffer; waits while it is full. False if another station was asked for.
+bool RadioStream::push(uint32_t gen, const uint8_t *data, size_t n) {
+    while (RING_SIZE - (_head - _tail) < n) {
+        if (gen != _gen) return false;
+        delay(5);
+    }
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    if (gen == _gen) {
+        uint32_t at = _head % RING_SIZE, first = min((uint32_t)n, (uint32_t)(RING_SIZE - at));
+        memcpy(_ring + at, data, first);
+        memcpy(_ring, data + first, n - first);
+        _head += n;
+    }
+    xSemaphoreGive(_lock);
+    return gen == _gen;
+}
+
 void RadioStream::netLoop() {
     WiFiClient client;
-    static uint8_t chunk[4096];
     for (;;) {
         // What to play
         xSemaphoreTake(_lock, portMAX_DELAY);
@@ -215,27 +271,20 @@ void RadioStream::netLoop() {
         int tries = 0;
         bool heard = false;
         while (gen == _gen && tries < 3) {
-            uint32_t metaint, bitrate;
-            bool aac;
-            if (!connect(url, client, metaint, bitrate, aac)) {
+            Reply r;
+            if (!connect(url, client, r, true)) {
                 tries++;
                 if (gen == _gen && !heard && tries >= 2) break;
                 delay(300);
                 continue;
             }
-            // A new stream: an empty buffer
-            xSemaphoreTake(_lock, portMAX_DELAY);
-            if (gen == _gen) {
-                _head = _tail = 0;
-                _ringGen = gen;
-                _aac = aac;
-                _needed = (bitrate ? bitrate : 128) * 1000 / 8 * START_S;
-                if (_needed > RING_SIZE / 2) _needed = RING_SIZE / 2;
-                if (_state != PLAYING) _state = BUFFERING;
+            if (r.hls) {                   // HLS: it tries again by itself
+                playHls(gen, client, r, url);
+                client.stop();
+                break;
             }
-            xSemaphoreGive(_lock);
-
-            uint32_t toMeta = metaint, lastData = millis();
+            newStream(gen, r.aac, r.bitrate, START_S);
+            uint32_t metaint = r.metaint, toMeta = metaint, lastData = millis();
             while (gen == _gen) {
                 uint32_t space = RING_SIZE - (_head - _tail);
                 int avail = client.available();
@@ -244,26 +293,19 @@ void RadioStream::netLoop() {
                     delay(5);
                     continue;
                 }
-                if (space < sizeof(chunk)) {      // full: the sound task is behind
+                if (space < sizeof(netChunk)) {   // full: the sound task is behind
                     delay(5);
                     continue;
                 }
-                size_t want = min((size_t)avail, sizeof(chunk));
+                size_t want = min((size_t)avail, sizeof(netChunk));
                 if (metaint && want > toMeta) want = toMeta;
-                int n = client.read(chunk, want);
+                int n = client.read(netChunk, want);
                 if (n <= 0) continue;
                 lastData = millis();
                 _received += n;
                 heard = true;
                 tries = 0;
-                xSemaphoreTake(_lock, portMAX_DELAY);
-                if (gen == _gen) {
-                    uint32_t at = _head % RING_SIZE, first = min((uint32_t)n, (uint32_t)(RING_SIZE - at));
-                    memcpy(_ring + at, chunk, first);
-                    memcpy(_ring, chunk + first, n - first);
-                    _head += n;
-                }
-                xSemaphoreGive(_lock);
+                push(gen, netChunk, n);
                 if (metaint) {
                     toMeta -= n;
                     if (toMeta == 0) {
@@ -278,6 +320,174 @@ void RadioStream::netLoop() {
             tries++;
         }
         if (gen == _gen) setState(gen, FAILED);
+    }
+}
+
+// ── HLS: a playlist of short pieces ──────────────────────────────────────────
+
+// The sound out of a segment, into the buffer
+void RadioStream::hlsSound(void *self, HlsFormat format, const uint8_t *data, size_t n) {
+    RadioStream &radio = *(RadioStream *)self;
+    if (format != radio._hlsFormat) {      // the first sound, or another kind after a break
+        radio._hlsFormat = format;
+        radio.newStream(radio._hlsGen, format == HLS_AAC, radio._hlsBytesPerS * 8 / 1000, HLS_START_S);
+    }
+    radio.push(radio._hlsGen, data, n);
+}
+
+// The playlist, line by line, after connect()
+bool RadioStream::readPlaylist(WiFiClient &client, const Reply &r, HlsPlaylist &list) {
+    char line[512];
+    size_t n = 0;
+    int32_t left = r.length;
+    uint32_t until = millis() + 8000;
+    list.begin(r.url);
+    while (left != 0 && (int32_t)(until - millis()) > 0) {
+        int ch = client.read();
+        if (ch < 0) {
+            if (!client.connected() && !client.available()) break;
+            delay(2);
+            continue;
+        }
+        if (left > 0) left--;
+        if (ch == '\n' || ch == '\r') {
+            if (n) {
+                line[n] = 0;
+                list.line(line);
+                n = 0;
+            }
+            continue;
+        }
+        if (n < sizeof(line) - 1) line[n++] = ch;
+    }
+    if (n) {
+        line[n] = 0;
+        list.line(line);
+    }
+    client.stop();
+    return list.ok();
+}
+
+// One segment, through the demuxer into the buffer. 1: all of it; 0: it did
+// not come (try again); -1: it broke off halfway; -2: nothing we can play.
+int RadioStream::hlsSegment(uint32_t gen, WiFiClient &client, const HlsSegment &s, HlsDemux &demux, bool gap) {
+    Reply r;
+    if (!s.url[0] || !connect(s.url, client, r, false)) return 0;
+    if (r.length > 0 && s.duration > 0.5f) _hlsBytesPerS = r.length / s.duration;
+    demux.segment(gap);
+    int32_t got = 0;
+    int result = 1;
+    uint32_t lastData = millis();
+    while (gen == _gen && (r.length < 0 || got < r.length)) {
+        int avail = client.available();
+        if (avail <= 0) {
+            bool gone = !client.connected();
+            if (gone && r.length < 0) break;                   // the end, when it gave no length
+            if (gone || millis() - lastData > SILENT_MS) {
+                result = got ? -1 : 0;
+                break;
+            }
+            delay(5);
+            continue;
+        }
+        int n = client.read(netChunk, min(avail, (int)sizeof(netChunk)));
+        if (n <= 0) continue;
+        got += n;
+        _received += n;
+        lastData = millis();
+        if (!demux.feed(netChunk, n)) {
+            result = -2;
+            break;
+        }
+    }
+    client.stop();
+    if (result == 1 && !got) result = 0;
+    return result;
+}
+
+// Play an HLS station until another is asked for, or it fails HLS_TRIES times
+// in a row. Starts 3 segments from the newest, plays each one once, in order,
+// and loads the playlist again every half target duration.
+void RadioStream::playHls(uint32_t gen, WiFiClient &client, const Reply &first, const char *station) {
+    HlsPlaylist &list = *_hls;
+    HlsTracker track;
+    HlsDemux demux;
+    char url[HLS_URL_BYTES];
+    strlcpy(url, first.url, sizeof(url));
+    _hlsGen = gen;
+    _hlsFormat = HLS_UNKNOWN;
+    _hlsBytesPerS = 16000;
+    demux.begin(hlsSound, this);
+    if (!readPlaylist(client, first, list)) {
+        Serial.println("Radio: this playlist is not HLS");
+        return;
+    }
+    int errors = 0, hops = 0;
+    uint32_t lastNew = millis();
+    bool have = true;
+    while (gen == _gen) {
+        if (have && list.unsupported()) {
+            Serial.println("Radio: this HLS station is encrypted, or sends fMP4: not supported");
+            return;
+        }
+        if (have && list.master()) {           // a list of streams: take the smallest
+            if (++hops > 3) return;
+            strlcpy(url, list.variant(), sizeof(url));
+        } else if (have) {
+            hops = 0;
+            uint32_t reloadAt = millis() + max(1000, (int)(list.target() * 500));
+            bool jumped = false;
+            int i;
+            while (gen == _gen && (i = track.next(list, jumped)) >= 0) {
+                const HlsSegment &s = list.at(i);
+                // Room in the buffer for all of it first, so the download runs straight through
+                uint32_t size = _hlsBytesPerS * s.duration + 16384;
+                if (size > RING_SIZE * 3 / 4) size = RING_SIZE * 3 / 4;
+                while (gen == _gen && RING_SIZE - (_head - _tail) < size) delay(20);
+                int got = 0;
+                for (int t = 0; t < 2 && got == 0 && gen == _gen; t++)
+                    got = hlsSegment(gen, client, s, demux, jumped || s.discontinuity);
+                if (gen != _gen) return;
+                if (got == -2) {
+                    Serial.printf("Radio: %s\n", demux.error());
+                    return;
+                }
+                track.done(s.seq);              // played, or given up on: never twice
+                jumped = got != 1;              // after a missing piece the sound jumps
+                if (got == 1) {
+                    errors = 0;
+                    lastNew = millis();
+                    if (s.title[0] && strcmp(s.title, "no desc")) {
+                        char title[sizeof(_title)];
+                        toUtf8(s.title, strlen(s.title), title, sizeof(title));
+                        xSemaphoreTake(_lock, portMAX_DELAY);
+                        if (gen == _gen) strlcpy(_title, title, sizeof(_title));
+                        xSemaphoreGive(_lock);
+                    }
+                } else {
+                    Serial.printf("Radio: HLS segment %llu did not come\n", (unsigned long long)s.seq);
+                    if (++errors >= HLS_TRIES) return;
+                }
+            }
+            if (list.endList() || gen != _gen) return;
+            if (millis() - lastNew > max(15000UL, (unsigned long)(list.target() * 3000))) {
+                Serial.println("Radio: nothing new from the HLS station");
+                if (++errors >= HLS_TRIES) return;
+                lastNew = millis();
+            }
+            while (gen == _gen && (int32_t)(reloadAt - millis()) > 0) delay(20);
+        }
+        if (gen != _gen) return;
+        Reply r;
+        have = connect(url, client, r, false) && readPlaylist(client, r, list);
+        client.stop();
+        if (!have) {
+            Serial.println("Radio: the HLS playlist did not come");
+            if (++errors >= HLS_TRIES) return;
+            strlcpy(url, station, sizeof(url));   // from the top: a new token, a new stream
+            hops = 0;
+            for (int w = 0; w < 50 && gen == _gen; w++) delay(20);
+        }
     }
 }
 
@@ -376,13 +586,13 @@ void RadioStream::soundLoop() {
     static int16_t pcm[2048 * 2], mono[2048];   // AAC with SBR: 2048 a channel
     int inputLen = 0;
     bool aac = false;
-    uint32_t decoderGen = UINT32_MAX, fadeAt = 0, rate = 44100;
+    uint32_t decoderStream = UINT32_MAX, fadeAt = 0, rate = 44100;
 
     for (;;) {
         uint32_t gen = _gen;
         State st = _state;
 
-        if (_ringGen != decoderGen) {               // a new stream
+        if (_stream != decoderStream) {             // a new stream
             if (decoder) MP3FreeDecoder(decoder);
             if (aacDecoder) AACFreeDecoder(aacDecoder);
             decoder = nullptr;
@@ -391,7 +601,7 @@ void RadioStream::soundLoop() {
             if (aac) aacDecoder = AACInitDecoder();
             else decoder = MP3InitDecoder();
             inputLen = 0;
-            decoderGen = _ringGen;
+            decoderStream = _stream;
             fadeAt = 0;
         }
 
