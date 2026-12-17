@@ -32,9 +32,31 @@ A body with a speaker and battery box underneath, and a grille panel that snaps 
 same one. Print [`jogdeck-case-radio.3mf`](print/jogdeck-case-radio.3mf): plate 1 (black) is the front shell and
 the grille panel, plate 2 (teal) is the body. It stands 73 × 60 × 24 mm on the desk.
 
-- Speaker: 30 × 20 mm, up to 6 mm thick, sits in the frame on the back of the grille panel.
+- Speaker: 30 × 20 × 7 mm, held by six small crush ribs in the frame on the back of the grille panel.
 - Battery: behind the speaker, up to about 64 × 20 × 13.9 mm (an 801350 fits easily).
 - Lanyard: a straight 3 mm hole at the bottom corner of the wheel end, from the back to the end face.
+
+### Flat radio
+
+<p align="center"><img src="images/jogdeck-case-radio-flat.jpg" alt="JogDeck flat radio in black, red and white: front with the white grille, and the red back" width="100%"></p>
+
+The same radio on the outside (73 × 60.3 × 24 mm), split front to back instead, so every part lies under
+15 mm and it packs flat. It does not use the shared front shell: the front half is its own part.
+Print [`jogdeck-case-radio-flat.3mf`](print/jogdeck-case-radio-flat.3mf), shown in classic black and red:
+
+| Plate | Part | Colour | Time | Filament |
+|---|---|---|---|---|
+| 1 | Front half (screen frame + front of the speaker box), screen side down | Black | 33 min | 14.1 g |
+| 2 | Back half (back, walls, rest of the box), back side down | Red | 30 min | 16.7 g |
+| 3 | Grille panel (the same part as the radio's), face down | White | 16 min | 3.8 g |
+
+Filament: PLA in black, red and white, about 15 g, 17 g and 4 g. The colours in the file are #1A1A1A,
+#C12E1F and #F2F2EF.
+
+- Eight snaps on the long walls hold the halves together; two solid blocks at the wheel end and two
+  locating pins keep them lined up. No screws, no supports.
+- Speaker 30 × 20 × 7 mm and battery up to about 64 × 20 × 13.9 mm, as in the radio. Same lanyard hole.
+- Two earlier versions were test-printed and changed after each print. This version has not been printed yet.
 
 ## Print it
 
@@ -56,14 +78,17 @@ stand in the desk-stand files) and plate 2 is teal (the back). Slice and print e
 | Wedge back, standard / large | 42 min / 51 min | 19 g / 27 g |
 | Laptop back, standard / large | 48 min / 55 min | 17 g / 24 g |
 | Monitor back, standard / large | 49 min / 55 min | 18 g / 26 g |
-| Radio: front shell + grille panel / body | about 40 min / 40 min | 11 g / 23 g |
+| Radio: front shell + grille panel / body | 36 min / 40 min | 11 g / 23 g |
+| Flat radio: front half / back half / grille panel | 33 min / 30 min / 16 min | 14 g / 17 g / 4 g |
 
 Times are from Bambu Studio's estimate for the P1S.
 
 - Do **not** use auto-orient. The front prints screen side down, the stand back prints back side down,
   and the wedge, laptop and monitor backs print standing on the wheel end. The radio body prints back side
-  down and its grille panel face down.
-- Two colours, no AMS needed: one colour per plate (shown: black front, teal back).
+  down and its grille panel face down. The flat radio's front half prints screen side down, its back half
+  back side down.
+- Two colours, no AMS needed: one colour per plate (shown: black front, teal back). The flat radio has three
+  plates, one per colour.
 
 ## Put it together
 
@@ -112,6 +137,17 @@ there.
 4. To take the panel out, push both tongues in through those windows with a toothpick and pull.
    The front shell's bottom pry notch is covered by the box, so use the one on the top edge.
 
+**Flat radio:**
+
+1. Plug the speaker and the battery in between the two boards.
+2. Lay the front half screen side down and put JogDeck in, screen down, with the wheel in its gap. Lay the
+   speaker and battery wires in the channel at the USB end of the divider.
+3. Hold the back half tilted, hook its USB-end openings over the two USB ports, then swing it down about the
+   USB-end bottom edge and press the wheel end until the snaps click.
+4. Put the speaker in the grille panel's frame, the battery in the box behind it, and push the panel in.
+5. To open it, put a card in the pry notch on the top edge at the wheel end, lift that end and swing the back
+   half up towards the USB end.
+
 ## Change it with AI
 
 Want a deeper back for your battery, a hook for another screen, or tighter snaps? Paste this into ChatGPT, Gemini
@@ -143,6 +179,7 @@ cd case/source
 freecadcmd build_case_family.py   # front, the stand and wedge backs, the stands
 freecadcmd build_screen_hook.py   # the laptop and monitor backs
 freecadcmd build_radio.py         # the radio body and grille panel
+freecadcmd build_radio_flat.py    # the flat radio's front and back halves (grille panel: build_radio.py)
 ```
 
 `build_case.py` holds the shared base shapes. The other scripts use it.
@@ -157,4 +194,5 @@ freecadcmd build_radio.py         # the radio body and grille panel
 | The wheel rubs | `GAP_WHEEL` in `build_case.py` | 0.60, +0.2 |
 | You want another stand angle | `TILT` in `build_case.py` | 25 |
 | The radio grille is too tight or falls out | `BUMP` in `build_radio.py` | 0.5, −/+0.1 per step |
-| Your speaker is another size | `SPK` in `build_radio.py` | 30 × 20 × 6 mm |
+| Your speaker is another size | `SPK` in `build_radio.py` | 30 × 20 × 7 mm |
+| The flat radio's halves are too tight or come apart | `SNAP_OUT` in `build_case_family.py` (this also changes every other back) | 0.80, −/+0.1 per step |

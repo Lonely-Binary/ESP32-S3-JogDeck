@@ -3,7 +3,7 @@
 grown underneath, one piece) + a grille panel that snaps into the box.
   - front shell: the shared one, unchanged.
   - body: prints back side down.
-  - grille panel: 5 sound slots, a frame for a 30 x 20 mm speaker on the back, a snap tongue at each end.
+  - grille panel: 5 sound slots, a frame for a 30 x 20 x 7 mm speaker (with crush ribs) on the back, a snap tongue at each end.
     Prints face down.
 Details:
   - TOP_GAP leaves room under the front shell's bottom wall, so it can flex out while the snaps click in.
@@ -18,7 +18,7 @@ os.environ['JOGDECK_LIB']='1'; os.environ['JOGDECK_V2_LIB']='1'
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H)
 import FreeCAD as A, Part
 import build_case_family as T
-C=T.C; V=A.Vector; box=C.box; prism_x=C.prism_x; prism_y=C.prism_y; fuse=C.fuse
+C=T.C; V=A.Vector; poly=C.poly; box=C.box; prism_x=C.prism_x; prism_y=C.prism_y; fuse=C.fuse
 OX0,OX1,OY0,OY1,ZF=C.OX0,C.OX1,C.OY0,C.OY1,C.ZF
 
 # ================= parameters =================
@@ -30,9 +30,11 @@ IN_H     = 25.0     # box inside height (speaker 20 + room)
 PANEL_T  = 2.0      # grille panel thickness
 FIT      = 0.15     # gap around the grille panel
 LEDGE    = 0.8      # ledges above and below that stop the panel being pushed in (45 deg underneath)
-SPK      = (30.0, 20.0, 6.0)   # speaker length x height x thickness
-SPK_FIT  = 0.3      # speaker frame clearance per side
-RING_T, RING_H = 1.0, 3.0      # speaker frame wall and height
+SPK      = (30.0, 20.0, 7.0)   # speaker length x height x thickness (drawing: 30 x 20 x 7 +-0.2)
+SPK_FIT  = 0.2      # speaker frame clearance per side
+RIB      = 0.35     # 6 crush ribs inside the frame reach in this far, so a 29.8..30.2 mm speaker is held
+RIB_W    = 1.2      # crush rib base width
+RING_T, RING_H = 1.2, 4.0      # speaker frame wall and height
 SLOT_W, SLOT_P, SLOT_M = 1.8, 3.6, 6.0   # sound slot width, pitch, distance from the ends
 TONGUE   = (8.0, 1.8, 11.0)    # snap tongue width (y) x thickness (x) x length (z)
 TONGUE_G = 2.0      # 45 deg fillet inside the tongue root, so the root is not a sharp corner
@@ -117,6 +119,13 @@ def build_panel():
     p=p.cut(Part.makeCompound(s))
     a=SPK[0]/2+SPK_FIT; b=SPK[1]/2+SPK_FIT; r=RING_T        # speaker frame
     ring=box(XC-a-r,XC+a+r,YC-b-r,YC+b+r,z1-0.01,z1+RING_H).cut(box(XC-a,XC+a,YC-b,YC+b,z1-1,z1+RING_H+1))
+    h=RING_H; w=RIB_W/2; ribs=[]                            # crush ribs: 4 on the long sides, 2 on the ends
+    for xx in (XC-8.0,XC+8.0):
+        for yw,sg in ((YC-b,1),(YC+b,-1)):
+            ribs.append(poly([V(xx-w,yw,z1),V(xx+w,yw,z1),V(xx,yw+sg*RIB,z1)]).extrude(V(0,0,h)))
+    for xw,sg in ((XC-a,1),(XC+a,-1)):
+        ribs.append(poly([V(xw,YC-w,z1),V(xw,YC+w,z1),V(xw+sg*RIB,YC,z1)]).extrude(V(0,0,h)))
+    ring=ring.fuse(ribs)
     w,t,L=TONGUE; pts,_=tongue_pts(); add=[ring]
     for xe,sg in ((x0,-1),(x1,1)):                          # tongues + root fillets
         add.append(prism_y([(xe+sg*px,z1-0.01+pz) for px,pz in pts],YC-w/2,YC+w/2))
