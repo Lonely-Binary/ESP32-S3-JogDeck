@@ -381,7 +381,8 @@ an STL. Files: https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/case 
   laptop hook, monitor hook; each **standard** (no battery) or **large** (10 mm deeper, room for a battery).
   There is also a **radio**: a body with a speaker and battery box underneath plus a snap-in grille panel, and a
   **flat radio**: the same radio split front to back into two halves under 15 mm (its own front half, not the shared
-  front shell) plus the same grille panel.
+  front shell) plus the same grille panel. The flat radio's halves are held by two M2 x 12 socket head screws in
+  M2 x 4 x 3.5 heat-set brass inserts; its snaps only line the halves up.
 - STL names: `front`, `back-*` (the desk-stand back), `stand-*`, `wedge-*`, `laptop-*`, `monitor-*`, with `*` =
   `standard` or `large`; and `radio-body`, `radio-panel`, `radio-flat-front`, `radio-flat-back`.
 - Scripts in `case/source/`, all parameters at the top of each file:
@@ -389,7 +390,9 @@ an STL. Files: https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/case 
   - `build_case_family.py`: front shell, stand and wedge backs. Writes `case/stl/*.stl` and `case/step/*.step`.
   - `build_screen_hook.py`: laptop and monitor backs. Run it after `build_case_family.py`.
   - `build_radio.py`: radio body and grille panel (`freecadcmd build_radio.py`).
-  - `build_radio_flat.py`: the flat radio's two halves; uses the grille panel from `build_radio.py`.
+  - `build_radio_flat.py`: the flat radio's two halves (screws, inserts, the marks and logo inside the back half);
+    uses the grille panel from `build_radio.py` and the logo outline in `lonely-binary-lockup.svg` (the brand file:
+    never redraw or edit the logo).
 - Run with FreeCAD 1.x from `case/source/`: `freecadcmd build_case_family.py` then `freecadcmd build_screen_hook.py`
   (on a Mac `freecadcmd` is `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd`; on Windows
   `FreeCADCmd.exe` in FreeCAD's `bin` folder). Then open the new STL files in the slicer; the `.3mf` files in
@@ -407,7 +410,9 @@ an STL. Files: https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/case 
 | speaker slots | `SND_W`, `SND_P`, `SND_USB`, `SND_WHL` in `build_case_family.py` | 1.4 mm slots |
 | radio speaker size | `SPK` in `build_radio.py` (length, height, thickness); also used by the flat radio | 30 x 20 x 7 mm |
 | radio grille too tight / falls out | `BUMP` in `build_radio.py`, 0.1 per step | 0.5 |
-| radio battery space | `IN_H` (box inside height) in `build_radio.py`; battery up to about 64 x 20 x 13.9 mm now | 25.0 |
+| radio battery space | `IN_H` (box inside height) in `build_radio.py`; battery up to about 64 x 20 x 13 mm in the flat radio | 25.0 |
+| flat radio brass insert hole | `INS_D` / `INS_L` in `build_radio_flat.py` | 3.2 / 5.0 mm (M2 x 4 x 3.5 insert) |
+| flat radio snaps | `SNAP_OUT` / `SNAP_RET` in `build_radio_flat.py` (own values; the screws hold the halves) | 0.5 / 50 |
 
 Battery space in the large backs: height = about `EXTRA`. Length and width are fixed by the board and cannot be
 changed with a parameter: about 57 x 21 mm or 51 x 25.7 mm in the stand, laptop and monitor backs, only about
