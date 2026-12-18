@@ -39,21 +39,22 @@ the grille panel, plate 2 (teal) is the body. It stands 73 × 60 × 24 mm on the
 
 ### Flat radio
 
-<p align="center"><img src="images/jogdeck-case-radio-flat.jpg" alt="JogDeck flat radio in black, red and white: front with the white grille, and the red back" width="100%"></p>
+<p align="center"><img src="images/jogdeck-case-radio-flat.jpg" alt="JogDeck flat radio in red, black and white: red front with the white grille, and the black back" width="100%"></p>
 
 The same radio on the outside (73 × 60.3 × 24 mm), split front to back instead, so every part lies under
 15 mm and it packs flat. It does not use the shared front shell: the front half is its own part. The two
 halves are held by two M2 screws in brass inserts, so it opens with a hex key, not a pry tool.
-Print [`jogdeck-case-radio-flat.3mf`](print/jogdeck-case-radio-flat.3mf), shown in classic black and red:
+Print [`jogdeck-case-radio-flat.3mf`](print/jogdeck-case-radio-flat.3mf), shown in red, black and white. The
+back is black so the two black screws disappear into it:
 
 | Plate | Part | Colour | Time | Filament |
 |---|---|---|---|---|
-| 1 | Front half (screen frame + front of the speaker box), screen side down | Black | 31 min | 14.9 g |
-| 2 | Back half (back, walls, rest of the box), back side down | Red | 33 min | 16.8 g |
+| 1 | Front half (screen frame + front of the speaker box), screen side down | Red | 31 min | 14.9 g |
+| 2 | Back half (back, walls, rest of the box), back side down | Black | 33 min | 16.8 g |
 | 3 | Grille panel (the same part as the radio's), face down | White | 16 min | 3.8 g |
 
-Filament: PLA in black, red and white, about 15 g, 17 g and 4 g. The colours in the file are #1A1A1A,
-#C12E1F and #F2F2EF. Print it in PLA: the file is set up for Bambu PLA Basic.
+Filament: PLA in red, black and white, about 15 g, 17 g and 4 g. The colours in the file are #C12E1F,
+#1A1A1A and #F2F2EF. Print it in PLA: the file is set up for Bambu PLA Basic.
 
 **Hardware for one flat radio:**
 
@@ -66,7 +67,7 @@ Filament: PLA in black, red and white, about 15 g, 17 g and 4 g. The colours in 
 Steel screws rather than brass: the 1.5 mm hex in a brass screw rounds off after a few openings. The insert
 holes are 3.2 mm × 5 mm deep; for another insert size change `INS_D` in `build_radio_flat.py`.
 
-<p align="center"><img src="images/jogdeck-case-radio-flat-inside.jpg" alt="Inside the flat radio's back half: (1) and an arrow to USB at the USB end, (2) at the wheel end, and the Lonely Binary logo" width="70%"></p>
+<p align="center"><img src="images/jogdeck-case-radio-flat-inside.jpg" alt="Inside the flat radio's black back half: (1) and an arrow to USB at the USB end, (2) at the wheel end, and the Lonely Binary logo" width="70%"></p>
 
 - The screws hold the halves; the six snaps (four on the top wall, two on the bottom) only line them up,
   with two solid blocks at the wheel end and two locating pins.
