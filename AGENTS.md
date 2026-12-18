@@ -263,6 +263,9 @@ or stereo, 8000 to 48000 Hz. `write(samples, count, rate)` plays raw 16-bit mono
   it). The press restarts the sketch; `JogDeck.wokeFromPowerOff()` is then true. It does not return.
   `autoOff(minutes)` powers off after that many minutes without a touch (checked in `jog()`; 0, the default, never);
   `onPowerOff(fn)` runs `fn` first (save state there). Programs with the settings menu have it as "Power off".
+  The speaker is silenced first, even if a task keeps calling `speaker.write()` (`speaker.silence()`).
+- Plugging in a charger while it is off or asleep shows the library's charging view (not the program): a
+  battery filling, the RGB light breathing; a press IN starts the program. A program needs no code for it.
 - The press that wakes the board (from `sleep()` or `powerOff()`) is ignored by `jog()` and `held()` until it is
   let go.
 
