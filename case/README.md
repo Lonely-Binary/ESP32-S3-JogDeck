@@ -173,6 +173,25 @@ there.
 6. Put the speaker in the grille panel's frame, the battery in the box behind it, and push the panel in.
 7. To open it, take the two screws out, lift the wheel end and swing the back half up towards the USB end.
 
+## Screen-fitting jig
+
+<p align="center"><img src="images/jogdeck-screen-jig.jpg" alt="The screen-fitting jig: the board is lowered into the frame and lands on the display lying in the pocket" width="100%"></p>
+
+A small tray that puts the display on the screen board in the right place. Print
+[`jogdeck-screen-jig.3mf`](print/jogdeck-screen-jig.3mf): one part, any colour, bottom down, supports off,
+about 23 min and 9 g. 76 × 32 × 7.4 mm.
+
+1. Put thin double-sided tape (3M) on the back of the display and lay it glass side down in the pocket, ribbon
+   end towards the notched end.
+2. Peel the tape's backing.
+3. Hold the screen board screen side down with the wheel over the notch, lower it straight into the frame and
+   press.
+4. Lift the board out by the two finger notches. If it sticks, push it up through the hole in the bottom.
+
+The pocket is 0.2 mm larger than the display on each side and the frame 0.25 mm larger than the board, placed
+from the board's 3D model. The board only goes in one way round. Print one and check the fit before you rely
+on it.
+
 ## Change it with AI
 
 Want a deeper back for your battery, a hook for another screen, or tighter snaps? Paste this into ChatGPT, Gemini
@@ -205,6 +224,7 @@ freecadcmd build_case_family.py   # front, the stand and wedge backs, the stands
 freecadcmd build_screen_hook.py   # the laptop and monitor backs
 freecadcmd build_radio.py         # the radio body and grille panel
 freecadcmd build_radio_flat.py    # the flat radio's front and back halves (grille panel: build_radio.py)
+freecadcmd build_screen_jig.py    # the screen-fitting jig
 ```
 
 `build_case.py` holds the shared base shapes. The other scripts use it.

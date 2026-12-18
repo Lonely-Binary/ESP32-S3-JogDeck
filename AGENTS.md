@@ -393,6 +393,7 @@ an STL. Files: https://github.com/Lonely-Binary/ESP32-S3-JogDeck/tree/main/case 
   - `build_radio_flat.py`: the flat radio's two halves (screws, inserts, the marks and logo inside the back half);
     uses the grille panel from `build_radio.py` and the logo outline in `lonely-binary-lockup.svg` (the brand file:
     never redraw or edit the logo).
+  - `build_screen_jig.py`: the screen-fitting jig (a tray that places the display on the screen board), not a case part.
 - Run with FreeCAD 1.x from `case/source/`: `freecadcmd build_case_family.py` then `freecadcmd build_screen_hook.py`
   (on a Mac `freecadcmd` is `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd`; on Windows
   `FreeCADCmd.exe` in FreeCAD's `bin` folder). Then open the new STL files in the slicer; the `.3mf` files in
