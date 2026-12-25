@@ -3,9 +3,13 @@
 #include "Lan.h"
 #include <Arduino.h>
 #include <WiFi.h>
+#if ESP_ARDUINO_VERSION_MAJOR >= 4      // core 4.x has a new BLE library
+#include <BLE.h>
+#else
 #include <BLEDevice.h>
 #include <BLEScan.h>
 #include <BLEAdvertisedDevice.h>
+#endif
 
 // ── Wi-Fi ───────────────────────────────────────────────────────────────────
 static WNet nets[WIFI_MAX];
@@ -152,7 +156,6 @@ static BDev *devs = nullptr;
 static int devN = 0;
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool bleInit = false, bleWanted = false, bleFast = false;
-static BLEScan *scan = nullptr;
 
 const char *bleTypeName(uint8_t t) {
   static const char *N[6] = {"HEADPHONES", "WATCH", "PHONE", "TRACKER", "BEACON", "UNKNOWN"};
@@ -244,45 +247,85 @@ static void parseAddr(const String &s, uint8_t *a) {
   for (int k = 0; k < 6; k++) a[k] = (uint8_t)strtoul(s.c_str() + k * 3, nullptr, 16);
 }
 
-class Listener : public BLEAdvertisedDeviceCallbacks {
-  void onResult(BLEAdvertisedDevice d) override {
-    uint8_t a[6];
-    parseAddr(d.getAddress().toString(), a);
-    char name[24];
-    uint8_t type, track;
-    classify(d.getPayload(), d.getPayloadLength(), name, type, track);
-    int rssi = d.getRSSI();
-    uint32_t now = millis();
-    portENTER_CRITICAL(&mux);
-    int at = -1;
-    for (int i = 0; i < devN; i++)
-      if (!memcmp(devs[i].addr, a, 6)) { at = i; break; }
-    if (at < 0) {
-      if (devN < BLE_MAX) at = devN++;
-      else {                                      // full: the one heard least recently goes
-        at = 0;
-        for (int i = 1; i < devN; i++)
-          if (devs[i].last < devs[at].last) at = i;
-      }
-      memset(&devs[at], 0, sizeof(BDev));
-      memcpy(devs[at].addr, a, 6);
-      devs[at].first = now;
-      devs[at].avg = rssi;
-      devs[at].type = BT_T_UNKNOWN;
+static void heard(const BLEAdvertisedDevice &dev) {
+  BLEAdvertisedDevice d = dev;                  // core 3.x reads it through calls that are not const
+  uint8_t a[6];
+  parseAddr(d.getAddress().toString(), a);
+  char name[24];
+  uint8_t type, track;
+  classify(d.getPayload(), d.getPayloadLength(), name, type, track);
+  int rssi = d.getRSSI();
+  uint32_t now = millis();
+  portENTER_CRITICAL(&mux);
+  int at = -1;
+  for (int i = 0; i < devN; i++)
+    if (!memcmp(devs[i].addr, a, 6)) { at = i; break; }
+  if (at < 0) {
+    if (devN < BLE_MAX) at = devN++;
+    else {                                      // full: the one heard least recently goes
+      at = 0;
+      for (int i = 1; i < devN; i++)
+        if (devs[i].last < devs[at].last) at = i;
     }
-    BDev &b = devs[at];
-    if (name[0]) strlcpy(b.name, name, sizeof b.name);
-    if (type != BT_T_UNKNOWN || b.type == BT_T_UNKNOWN) b.type = type;
-    if (track != TR_NONE) b.track = track;
-    b.rssi = rssi;
-    b.avg = (int8_t)((b.avg * 3 + rssi) / 4);
-    b.last = now;
-    portEXIT_CRITICAL(&mux);
+    memset(&devs[at], 0, sizeof(BDev));
+    memcpy(devs[at].addr, a, 6);
+    devs[at].first = now;
+    devs[at].avg = rssi;
+    devs[at].type = BT_T_UNKNOWN;
   }
+  BDev &b = devs[at];
+  if (name[0]) strlcpy(b.name, name, sizeof b.name);
+  if (type != BT_T_UNKNOWN || b.type == BT_T_UNKNOWN) b.type = type;
+  if (track != TR_NONE) b.track = track;
+  b.rssi = rssi;
+  b.avg = (int8_t)((b.avg * 3 + rssi) / 4);
+  b.last = now;
+  portEXIT_CRITICAL(&mux);
+}
+
+// The few calls that differ between the BLE library of core 4.x and 3.x
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+static BLEScan scan;
+static bool scanOpen() {
+  if (!BLE.begin()) return false;
+  scan = BLE.getScan();
+  scan.onResult(heard);
+  scan.setFilterDuplicates(false);               // every advertisement
+  scan.setActiveScan(true);                      // ask for names
+  return true;
+}
+static void scanClose() { scan = BLEScan(); BLE.end(false); }
+static bool scanOn() { return scan.isScanning(); }
+static void scanStop() { scan.stop(); }
+static void scanStart(int window, int seconds) {
+  scan.setInterval(100);
+  scan.setWindow(window);
+  scan.start(seconds * 1000);
+}
+#else
+class Listener : public BLEAdvertisedDeviceCallbacks {
+  void onResult(BLEAdvertisedDevice d) override { heard(d); }
 };
 static Listener listener;
-
+static BLEScan *scan = nullptr;
 static void scanDone(BLEScanResults) {}
+static bool scanOpen() {
+  BLEDevice::init("");
+  scan = BLEDevice::getScan();
+  scan->setAdvertisedDeviceCallbacks(&listener, true, false);   // every advertisement, raw
+  scan->setActiveScan(true);                                     // ask for names
+  return true;
+}
+static void scanClose() { BLEDevice::deinit(false); scan = nullptr; }
+static bool scanOn() { return scan->isScanning(); }
+static void scanStop() { scan->stop(); }
+static void scanStart(int window, int seconds) {
+  scan->setInterval(100);
+  scan->setWindow(window);
+  scan->start(seconds, scanDone, false);
+}
+#endif
+
 // Bluetooth takes about 70 KB of the ESP32's own memory, which HTTPS also needs:
 // it is switched on only while a Bluetooth tool is open, all from this one task.
 static void bleTask(void *) {
@@ -293,26 +336,21 @@ static void bleTask(void *) {
     if (bleWanted) {
       idleSince = 0;
       if (!bleInit) {
-        BLEDevice::init("");
-        scan = BLEDevice::getScan();
-        scan->setAdvertisedDeviceCallbacks(&listener, true, false);   // every advertisement, raw
-        scan->setActiveScan(true);                                     // ask for names
+        if (!scanOpen()) continue;                // try again in a moment
         bleInit = true;
       }
-      if (fastNow != bleFast && scan->isScanning()) scan->stop();
-      if (!scan->isScanning()) {
+      if (fastNow != bleFast && scanOn()) scanStop();
+      if (!scanOn()) {
         fastNow = bleFast;
-        scan->setInterval(100);
-        scan->setWindow(fastNow ? 90 : 60);       // leave the radio to Wi-Fi part of the time
-        scan->start(8, scanDone, false);          // 8 s at a time: the library's list starts fresh each time
+        // leave the radio to Wi-Fi part of the time; 8 s at a time: the library's list starts fresh each time
+        scanStart(fastNow ? 90 : 60, 8);
       }
     } else if (bleInit) {
       if (!idleSince) {
         idleSince = millis();
-        if (scan->isScanning()) scan->stop();
+        if (scanOn()) scanStop();
       } else if (millis() - idleSince > 1500) {
-        BLEDevice::deinit(false);                 // give the memory back (it can start again later)
-        scan = nullptr;
+        scanClose();                              // give the memory back (it can start again later)
         bleInit = false;
       }
     }
