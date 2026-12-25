@@ -2,11 +2,15 @@
 // mouse wheel in one Bluetooth LE HID device. "Just Works" pairing, no PIN.
 #include <Arduino.h>
 #include "ble_hid.h"
+#if ESP_ARDUINO_VERSION_MAJOR >= 4      // core 4.x has a new BLE library
+#include <BLE.h>
+#else
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLEHIDDevice.h>
 #include <BLESecurity.h>
 #include "host/ble_store.h"
+#endif
 
 // Report 1 keyboard, 2 media keys, 3 mouse (wheel only is used)
 static const uint8_t REPORT_MAP[] = {
@@ -34,6 +38,74 @@ static const uint8_t REPORT_MAP[] = {
   0xC0, 0xC0,
 };
 
+static volatile uint16_t subscribed[4];   // per report: did the computer ask for it
+static volatile bool connected = false, secured = false;
+static volatile uint32_t connectedAt = 0;
+static bool started = false;             // all reports registered with the stack
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+// ── Core 4.x ─────────────────────────────────────────────────────────────────
+static BLEHIDDevice *hid;
+static BLECharacteristic keys, media, mouse;
+
+static BLECharacteristic addReport(uint8_t id) {
+  BLECharacteristic c = hid->inputReport(id);
+  c.onSubscribe([id](BLECharacteristic &, const BLEConnInfo &, uint16_t value) { subscribed[id] = value; });
+  return c;
+}
+
+void bleBegin(const char *name) {
+  BTStatus ok = BLE.begin(name);
+  if (!ok) { Serial.printf("Bluetooth did not start: %s\n", ok.toString()); return; }
+  BLESecurity security = BLE.getSecurity();
+  security.setIOCapability(BLEIOCapability::NoInputNoOutput);   // nothing to type: "Just Works"
+  security.setAuthenticationMode(true, false, true);            // bond: it comes back by itself
+  // Keys only count once the link is encrypted: before that the computer drops them
+  security.onAuthenticationComplete([](const BLEConnInfo &conn, bool) { secured = conn.isEncrypted(); });
+
+  BLEServer server = BLE.createServer();
+  server.onConnect([](BLEServer &, const BLEConnInfo &conn) {
+    connected = true;
+    secured = false;
+    connectedAt = millis();
+    BLE.getSecurity().startSecurity(conn);   // core 3.x asks for encryption by itself, 4.x does not
+  });
+  server.onDisconnect([](BLEServer &, const BLEConnInfo &, uint8_t) {   // advertising starts again by itself
+    connected = false;
+    secured = false;
+  });
+  hid = new BLEHIDDevice(server);            // also puts the HID service in the advertising
+  hid->manufacturer("Lonely Binary");
+  hid->pnp(0x02, 0x303A, 0x4A44, 0x0100);
+  hid->hidInfo(0x00, 0x01);
+  hid->reportMap(REPORT_MAP, sizeof(REPORT_MAP));
+  keys = addReport(1);
+  media = addReport(2);
+  mouse = addReport(3);
+  hid->setBatteryLevel(100);
+  ok = server.start();
+  if (!ok) { Serial.printf("Bluetooth keyboard did not start: %s\n", ok.toString()); return; }
+  started = true;
+
+  BLEAdvertising adv = BLE.getAdvertising();
+  adv.setAppearance(0x03C1);                 // a keyboard
+  adv.setScanResponse(true);
+  adv.setInterval(30, 60);                   // ms: found quickly, still light on the battery
+  adv.start();
+}
+
+bool bleBonded() { return started && !BLE.getSecurity().getBondedDevices().empty(); }
+
+void bleForget() { if (started) BLE.getSecurity().deleteAllBonds(); }
+
+static void send(BLECharacteristic &c, uint8_t *data, size_t n) {
+  if (!started || !connected) return;
+  c.setValue(data, n);
+  c.notify();
+}
+
+#else
+// ── Core 3.x ─────────────────────────────────────────────────────────────────
 // ── A fix for the ESP32 BLE library (core 3.3, NimBLE) ───────────────────────
 // BLEService::addCharacteristic() keeps only ONE characteristic per UUID, but a
 // HID device needs one Report characteristic (UUID 2A4D) per report. Without
@@ -55,7 +127,6 @@ static BLECharacteristic *addReport(BLEHIDDevice *hid, uint8_t id) {
 }
 
 static BLEHIDDevice *hid;
-static volatile uint16_t subscribed[4];   // per report: did the computer ask for it
 
 class Subscribe : public BLECharacteristicCallbacks {
  public:
@@ -65,9 +136,6 @@ class Subscribe : public BLECharacteristicCallbacks {
   uint8_t _id;
 };
 static BLECharacteristic *keys, *media, *mouse;
-static volatile bool connected = false, secured = false;
-static volatile uint32_t connectedAt = 0;
-static bool started = false;             // all reports registered with the stack
 
 // Keys only count once the link is encrypted: before that the computer drops them
 class Security : public BLESecurityCallbacks {
@@ -121,9 +189,6 @@ void bleBegin(const char *name) {
   BLEDevice::startAdvertising();
 }
 
-// encrypted, or (should the callback not come) connected for 3 s
-bool bleConnected() { return connected && (secured || millis() - connectedAt > 3000); }
-
 bool bleBonded() {
   int n = 0;
   ble_store_util_count(BLE_STORE_OBJ_TYPE_OUR_SEC, &n);
@@ -132,15 +197,19 @@ bool bleBonded() {
 
 void bleForget() { ble_store_clear(); }
 
-void bleStatus(char *out, size_t n) {
-  snprintf(out, n, "ble conn %d enc %d subs %u/%u/%u", connected, secured, subscribed[1], subscribed[2], subscribed[3]);
-}
-
 static void send(BLECharacteristic *c, uint8_t *data, size_t n) {
   // never notify on a report the stack does not know, or with nobody listening
   if (!c || !started || !connected) return;
   c->setValue(data, n);
   c->notify();
+}
+#endif
+
+// encrypted, or (should the callback not come) connected for 3 s
+bool bleConnected() { return connected && (secured || millis() - connectedAt > 3000); }
+
+void bleStatus(char *out, size_t n) {
+  snprintf(out, n, "ble conn %d enc %d subs %u/%u/%u", connected, secured, subscribed[1], subscribed[2], subscribed[3]);
 }
 
 void bleKey(uint8_t usage) {
